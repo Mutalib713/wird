@@ -5,9 +5,7 @@ import android.util.Log
 import com.mosman.wird.data.PlaceSource
 import com.mosman.wird.data.Where
 import com.mosman.wird.data.WirdStore
-import com.mosman.wird.domain.NudgeSchedule
-import com.mosman.wird.domain.nextAwake
-import com.mosman.wird.domain.nextReminderOnDueDay
+import com.mosman.wird.domain.nextTrackReminder
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -25,7 +23,8 @@ sealed interface Armed {
     data class At(
         val time: ZonedDateTime,
         val exact: Boolean,
-        val source: PlaceSource,
+        /** Null for a clock-time reminder on a phone whose place is unknown: it needs none. */
+        val source: PlaceSource?,
     ) : Armed
 
     /**
@@ -73,88 +72,53 @@ object NudgeScheduler {
         val place = Where.best(context)
         val tracks = store.getReadingTracks().filter { !it.isFrozen }
 
-        data class ScheduledCandidate(
-            val track: com.mosman.wird.domain.ReadingTrack,
-            val time: ZonedDateTime,
-            val isFallback: Boolean,
-        )
-
-        val candidates = mutableListOf<ScheduledCandidate>()
-
-        if (tracks.isEmpty()) {
-            val schedule = store.commitment?.takeIf { it.appliesOn(today) }?.schedule ?: store.nudgeSchedule
-            if (schedule !is NudgeSchedule.Off) {
-                val wanted = schedule.nextAwake(now, place?.coordinates, away)
-                if (wanted != null && place != null) {
-                    val exact = Nudge.schedule(context, wanted.toInstant().toEpochMilli())
-                    store.lastArmedFor = wanted.toLocalDateTime()
-                    return Armed.At(wanted, exact, place.source)
-                }
-            }
-            Nudge.cancel(context)
-            return Armed.OffByChoice
+        // Promises, "Not today", finished days and away days are all weighed in nextTrackReminder.
+        val candidates = tracks.mapNotNull { track ->
+            nextTrackReminder(
+                track = track,
+                promise = store.commitmentFor(track.id),
+                routine = store.routineFor(track),
+                now = now,
+                place = place?.coordinates,
+                away = away,
+                declinedOn = store.declinedOn(track.id),
+                fallbackTime = FALLBACK_TIME,
+            )?.let { track to it }
         }
 
-        for (track in tracks) {
-            // A promise made today beats the track's own reminder too. PLAN task 21.
-            val schedule = store.scheduleFor(track, today)
-            if (schedule is NudgeSchedule.Off) continue
-
-            // If already completed today, look ahead starting tomorrow morning
-            val checkFrom = if (track.isCompletedToday(today)) {
-                today.plusDays(1).atStartOfDay(now.zone)
-            } else {
-                now
-            }
-
-            val wanted = nextReminderOnDueDay(track, schedule, checkFrom, place?.coordinates, away)
-            if (wanted != null && place != null) {
-                candidates.add(ScheduledCandidate(track, wanted, isFallback = false))
-            } else if (schedule is NudgeSchedule.AtClockTime) {
-                val clockTime = nextReminderOnDueDay(track, schedule, checkFrom, null, away)
-                if (clockTime != null) {
-                    candidates.add(ScheduledCandidate(track, clockTime, isFallback = true))
-                }
-            } else {
-                val fallbackAt = nextReminderOnDueDay(track, NudgeSchedule.AtClockTime(FALLBACK_TIME), checkFrom, null, away)
-                if (fallbackAt != null) {
-                    candidates.add(ScheduledCandidate(track, fallbackAt, isFallback = true))
-                }
-            }
-        }
-
-        val earliest = candidates.minByOrNull { it.time }
-        if (earliest == null) {
+        val soonest = candidates.minByOrNull { (_, reminder) -> reminder.time }
+        if (soonest == null) {
             Nudge.cancel(context)
             Log.i(NudgeReceiver.TAG, "no upcoming track reminders scheduled")
             return Armed.OffByChoice
         }
+        val (firstTrack, earliest) = soonest
 
         // **Every track due in that same minute rides on this one alarm.** Only one alarm is
         // ever armed, so two tracks reminding at, say, 8 pm used to give one notification: by
         // the time it re-armed, the other's 8 pm was in the past and moved to tomorrow.
         val sameMinute = candidates
-            .filter { java.time.Duration.between(earliest.time, it.time).abs().toMinutes() < 1 }
-            .map { it.track.id }
+            .filter { (_, r) -> java.time.Duration.between(earliest.time, r.time).abs().toMinutes() < 1 }
+            .map { (track, _) -> track.id }
             .distinct()
         val exact = Nudge.schedule(
             context = context,
             triggerAtMillis = earliest.time.toInstant().toEpochMilli(),
-            trackId = earliest.track.id,
-            trackName = earliest.track.name,
+            trackId = firstTrack.id,
+            trackName = firstTrack.name,
             trackIds = sameMinute,
         )
         store.lastArmedFor = earliest.time.toLocalDateTime()
 
         Log.i(
             NudgeReceiver.TAG,
-            "next nudge for track '${earliest.track.name}' at ${earliest.time} (exact=$exact, fallback=${earliest.isFallback})",
+            "next nudge for track '${firstTrack.name}' at ${earliest.time} (exact=$exact, fallback=${earliest.isFallback})",
         )
 
-        return if (earliest.isFallback || place == null) {
+        return if (earliest.isFallback) {
             Armed.AtFallback(earliest.time, exact)
         } else {
-            Armed.At(earliest.time, exact, place.source)
+            Armed.At(earliest.time, exact, place?.source)
         }
     }
 }

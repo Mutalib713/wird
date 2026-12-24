@@ -118,6 +118,8 @@ fun effectiveSchedule(
     fallback: NudgeSchedule,
     today: LocalDate,
 ): NudgeSchedule =
-    commitment?.takeIf { it.appliesOn(today) }?.schedule
-        ?: track.reminderScheduleRaw?.let(::decodeSchedule)
-        ?: fallback
+    commitment?.takeIf { it.appliesOn(today) }?.schedule ?: routineSchedule(track, fallback)
+
+/** The reminder a track follows when nothing was promised: its own, or [fallback], the default. */
+fun routineSchedule(track: ReadingTrack, fallback: NudgeSchedule): NudgeSchedule =
+    track.reminderScheduleRaw?.let(::decodeSchedule) ?: fallback

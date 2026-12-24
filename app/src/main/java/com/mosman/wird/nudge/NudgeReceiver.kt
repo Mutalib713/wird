@@ -70,6 +70,10 @@ class NudgeReceiver : BroadcastReceiver() {
                 Log.i(TAG, "track '${track.name}' already read today, staying quiet")
                 continue
             }
+            if (store.declinedOn(track.id) == today) {
+                Log.i(TAG, "track '${track.name}' said not today, staying quiet")
+                continue
+            }
             if (!track.isDueToday(today)) {
                 Log.i(TAG, "track '${track.name}' not due today, staying quiet")
                 continue

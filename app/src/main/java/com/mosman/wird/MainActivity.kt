@@ -664,6 +664,18 @@ class MainActivity : ComponentActivity() {
                                 )
                                 commitment = newCommitment
                                 store.setCommitmentFor(activeTrack.id, newCommitment)
+                                store.setDeclined(activeTrack.id, null)
+                                reArm()
+                            }
+                        }
+
+                        // No row for the day and no penalty (Sacred Rule 3). The reminder does
+                        // go quiet until tomorrow: a repeating one used to ask again anyway.
+                        is CompanionAction.NotToday -> {
+                            if (!isPortionDone) {
+                                commitment = null
+                                store.setCommitmentFor(activeTrack.id, null)
+                                store.setDeclined(activeTrack.id, today)
                                 reArm()
                             }
                         }
@@ -747,9 +759,6 @@ class MainActivity : ComponentActivity() {
                             reArm()
                         }
 
-                        // Saying "not today" changes nothing on purpose. There is no row for
-                        // a missed day and no penalty to apply - the reply already said it is
-                        // fine. Sacred Rule 3.
                         else -> Unit
                     }
                 }

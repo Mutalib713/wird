@@ -12,6 +12,7 @@ import com.mosman.wird.domain.CompanionAction
 import com.mosman.wird.domain.CompanionBrain
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.replyFor
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -66,17 +67,23 @@ class CommitReceiver : BroadcastReceiver() {
                 // into the daily reminder. PLAN task 22: tapping "In an hour" at three in the
                 // afternoon used to make four o'clock the reminder time for good.
                 store.setCommitmentFor(trackId, Commitment(action.spoken, LocalDateTime.now(), action.schedule))
+                store.setDeclined(trackId, null)
                 NudgeScheduler.arm(context)
                 Log.i(TAG, "committed to ${action.spoken} for track $trackId today, re-armed")
             }
 
-            // Sacred Rule 3, and the hardest place to hold it. "Not today" changes nothing:
+            // Sacred Rule 3, and the hardest place to hold it. "Not today" costs nothing:
             // no penalty, no follow-up, no row saying you failed. The reply says it is fine
             // and the app gets out of the way, because the day someone is told off is the day
             // they delete a habit app.
+            //
+            // ⚠ Getting out of the way needs a re-arm. The next alarm is already set by now, and
+            // with a repeating reminder it used to ask again 45 minutes after being told no.
             is CompanionAction.NotToday -> {
                 store.setCommitmentFor(trackId, null)
-                Log.i(TAG, "not today, nothing rescheduled")
+                store.setDeclined(trackId, LocalDate.now())
+                NudgeScheduler.arm(context)
+                Log.i(TAG, "not today, quiet until tomorrow for track $trackId")
             }
 
             else -> Log.i(TAG, "reply not actionable from a notification: $said")

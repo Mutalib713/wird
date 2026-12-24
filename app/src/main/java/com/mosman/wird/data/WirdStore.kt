@@ -15,6 +15,7 @@ import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.TrackType
 import com.mosman.wird.domain.TrackScheduleMode
 import com.mosman.wird.domain.effectiveSchedule
+import com.mosman.wird.domain.routineSchedule
 import com.mosman.wird.domain.plan
 import com.mosman.wird.domain.withProgress
 import java.time.DayOfWeek
@@ -233,6 +234,19 @@ class WirdStore(
     }
 
     /**
+     * The day [trackId] was told "Not today", so the reminder can stay quiet until tomorrow.
+     *
+     * Only the reminder reads this. The day log still holds nothing about a day not read
+     * (Sacred Rule 3).
+     */
+    fun declinedOn(trackId: String): LocalDate? =
+        prefs.getString(declinedKey(trackId), null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    fun setDeclined(trackId: String, on: LocalDate?) = prefs.edit {
+        if (on == null) remove(declinedKey(trackId)) else putString(declinedKey(trackId), on.toString())
+    }
+
+    /**
      * Active track's commitment for backwards compatibility.
      */
     var commitment: Commitment?
@@ -315,6 +329,9 @@ class WirdStore(
      */
     fun scheduleFor(track: ReadingTrack, today: LocalDate): NudgeSchedule =
         effectiveSchedule(track, commitmentFor(track.id), nudgeSchedule, today)
+
+    /** The reminder this track follows every day: its own, or the default. Promises not counted. */
+    fun routineFor(track: ReadingTrack): NudgeSchedule = routineSchedule(track, nudgeSchedule)
 
     /**
      * When the nudge last actually fired, and what it was last armed for.
@@ -839,6 +856,7 @@ class WirdStore(
         const val KEY_NAME = "reader_name"
         const val KEY_COMMITMENT = "commitment"
         fun commitmentKey(trackId: String): String = "commitment_$trackId"
+        fun declinedKey(trackId: String): String = "declined_$trackId"
         const val KEY_FIRED = "nudge_fired_at"
         const val KEY_ARMED_FOR = "nudge_armed_for"
         const val KEY_NUDGE = "nudge_schedule"
