@@ -57,13 +57,13 @@ internal fun WelcomeScreen(onNext: () -> Unit, onSkip: () -> Unit) {
     val dawn = PaletteTokens.cream
     SetStatusBarAppearance(isLightBackground = false)
     Box(Modifier.fillMaxSize().background(night)) {
-        // Tall enough to run on behind the heading, which keeps the minaret's tip below the name.
+        // Tall enough to run on behind the heading, and lined up to its right, to keep the minaret off the logo.
         Box(Modifier.fillMaxWidth().fillMaxHeight(0.68f)) {
             Image(
                 painter = painterResource(R.drawable.welcome_sunset),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
+                alignment = Alignment.TopEnd,
                 modifier = Modifier.fillMaxSize(),
             )
             Box(
