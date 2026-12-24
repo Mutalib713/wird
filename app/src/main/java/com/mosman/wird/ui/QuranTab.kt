@@ -374,7 +374,7 @@ private fun QuickAccessTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = colors.action,
+                    tint = colors.icon,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -413,7 +413,7 @@ private fun BrowseRow(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = colors.action,
+                tint = colors.icon,
                 modifier = Modifier.size(20.dp),
             )
         }

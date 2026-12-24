@@ -26,9 +26,6 @@ server runs on Vercel.
 - **The percentage on a track's overview** (Wird tab). On 19 August he asked for the percentage to finish
   the *sūrah*, because starting at page 442 read 73% on day one (PROFILE § 5au). The new look's card shows
   the whole Qur'an again. Go back to the sūrah, or keep it as the new look has it?
-- **Faint icons in dark mode.** The green icons in round circles (Home, Qur'an, Settings, Wird) are
-  `#397150` on `#1E483A`, a contrast of 1.8 to 1; 3 to 1 is the usual minimum for icons. Two colours already
-  in the palette would do: the soft grey-green `#8FA597` (3.9 to 1) or the light ink `#E4E9E5` (8.4 to 1).
 - **Downloading whole sūrahs for offline listening.** The button claimed to do it and didn't, so it is gone.
   Audio kept on the phone stops at about 50 MB a voice, and the whole Qur'an is about 650 MB. Is it worth
   building, and with what limit?

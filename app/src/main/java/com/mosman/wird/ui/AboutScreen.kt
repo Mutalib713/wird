@@ -199,7 +199,7 @@ fun AboutScreen(
             Icon(
                 imageVector = WirdIcons.Leaf,
                 contentDescription = null,
-                tint = colors.action,
+                tint = colors.icon,
                 modifier = Modifier.size(36.dp),
             )
             Spacer(Modifier.height(6.dp))

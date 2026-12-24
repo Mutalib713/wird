@@ -169,7 +169,7 @@ fun NewLookSettingsMain(
             Icon(
                 imageVector = WirdIcons.Leaf,
                 contentDescription = null,
-                tint = colors.action,
+                tint = colors.icon,
                 modifier = Modifier.size(36.dp),
             )
             Spacer(Modifier.height(6.dp))
@@ -217,7 +217,7 @@ fun NewLookSettingRow(
             Icon(
                 imageVector = icon,
                 contentDescription = title,
-                tint = colors.action,
+                tint = colors.icon,
                 modifier = Modifier.size(20.dp),
             )
         }

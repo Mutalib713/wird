@@ -250,7 +250,7 @@ fun RecitationsScreen(
                         Icon(
                             imageVector = WirdIcons.Mic,
                             contentDescription = null,
-                            tint = colors.action,
+                            tint = colors.icon,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -535,7 +535,7 @@ private fun RecordingCard(
                         Icon(
                             imageVector = if (isExpanded) WirdIcons.ChevronDown else WirdIcons.ChevronRight,
                             contentDescription = null,
-                            tint = colors.action,
+                            tint = colors.icon,
                             modifier = Modifier.size(14.dp),
                         )
                     }

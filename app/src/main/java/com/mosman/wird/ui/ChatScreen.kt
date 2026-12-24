@@ -124,7 +124,7 @@ fun ChatScreen(
                 Icon(
                     imageVector = WirdIcons.Leaf,
                     contentDescription = null,
-                    tint = colors.action,
+                    tint = colors.icon,
                     modifier = Modifier.size(22.dp),
                 )
             }

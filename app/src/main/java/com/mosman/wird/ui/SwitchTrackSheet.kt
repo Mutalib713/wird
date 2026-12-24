@@ -140,7 +140,7 @@ fun SwitchTrackSheet(
                                 Icon(
                                     imageVector = WirdIcons.Quran,
                                     contentDescription = track.name,
-                                    tint = colors.action,
+                                    tint = colors.icon,
                                     modifier = Modifier.size(22.dp),
                                 )
                             }

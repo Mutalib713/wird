@@ -222,7 +222,7 @@ private fun TracksSegment(
                             Icon(
                                 imageVector = WirdIcons.Quran,
                                 contentDescription = track.name,
-                                tint = colors.action,
+                                tint = colors.icon,
                                 modifier = Modifier.size(22.dp),
                             )
                         }
@@ -478,7 +478,7 @@ private fun ProgressSegment(
                             Icon(
                                 imageVector = if (isRecited) WirdIcons.Mic else WirdIcons.Check,
                                 contentDescription = if (isRecited) "Recited" else "Read",
-                                tint = if (isRecited) colors.goldText else colors.action,
+                                tint = if (isRecited) colors.goldText else colors.icon,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -543,7 +543,7 @@ private fun ProgressSegment(
                         Icon(
                             imageVector = WirdIcons.Mic,
                             contentDescription = "Recordings",
-                            tint = colors.action,
+                            tint = colors.icon,
                             modifier = Modifier.size(22.dp),
                         )
                     }

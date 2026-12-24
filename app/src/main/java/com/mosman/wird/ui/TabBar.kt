@@ -92,7 +92,7 @@ fun WirdBottomBar(
                         Icon(
                             imageVector = icon,
                             contentDescription = tab.label,
-                            tint = if (selected) colors.action else colors.ink2,
+                            tint = if (selected) colors.icon else colors.ink2,
                             modifier = Modifier.size(20.dp),
                         )
                     }

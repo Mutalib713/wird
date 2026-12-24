@@ -94,7 +94,7 @@ internal fun TodayCard(
                     Icon(
                         imageVector = WirdIcons.Crescent,
                         contentDescription = null,
-                        tint = colors.action,
+                        tint = colors.icon,
                         modifier = Modifier.size(17.dp),
                     )
                     Text(
@@ -418,7 +418,7 @@ internal fun JourneyCard(
                         Icon(
                             imageVector = WirdIcons.Compass,
                             contentDescription = null,
-                            tint = colors.action,
+                            tint = colors.icon,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -457,7 +457,7 @@ internal fun JourneyCard(
                     Icon(
                         imageVector = WirdIcons.Calendar,
                         contentDescription = null,
-                        tint = colors.action,
+                        tint = colors.icon,
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -466,7 +466,7 @@ internal fun JourneyCard(
                     Icon(
                         imageVector = WirdIcons.Award,
                         contentDescription = null,
-                        tint = colors.action,
+                        tint = colors.icon,
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -573,7 +573,7 @@ private fun QuickTile(label: String, icon: ImageVector, onClick: () -> Unit, mod
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.action,
+                    tint = colors.icon,
                     modifier = Modifier.size(20.dp),
                 )
             }

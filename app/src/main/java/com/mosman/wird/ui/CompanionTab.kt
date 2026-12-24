@@ -317,7 +317,7 @@ private fun ConversationCard(lastAsked: Turn, trackName: String, onOpen: () -> U
                 Icon(
                     imageVector = WirdIcons.Chat,
                     contentDescription = "Conversation",
-                    tint = colors.action,
+                    tint = colors.icon,
                     modifier = Modifier.size(22.dp),
                 )
             }
