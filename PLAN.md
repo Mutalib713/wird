@@ -797,6 +797,9 @@ question is not *which engine* but *whether the companion earns one at all* — 
   spec's measurements; a new install goes intro → setup → tour → Home; the Companion tab answers
   the offline requests and says plainly what it can't do yet; `check.ps1` passes; and he has
   approved it on his Pixel.
+  *Status, 24 December 2026:* the four tabs and the redrawn main screens are on `main`, and the tour points
+  at the new Home. Still to do: the new first-time screens (only a prototype exists, in the showcase) and
+  his check on the Pixel.
 
 ## Milestone 5 — The verdict
 

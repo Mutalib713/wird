@@ -1,5 +1,5 @@
 # Wird — Session Handoff Notes
-# Last updated: 2026-10-03 (corrected — see the note at the top of § 1)
+# Last updated: 2026-12-24 (§§ 2, 4 and 6; the rest is from 2026-10-03)
 
 **Read CLAUDE.md, PROFILE.md, and PLAN.md before this file.** Those are canonical.
 This file records volatile session knowledge that doesn't belong in those three.
@@ -27,6 +27,8 @@ Qur'an companion app. He is a beginner developer who ships real projects but is 
 
 - **Repo:** `c:\Users\USER\MyClaudeProjects\wird`
 - **Remote:** `git@github.com:Mutalib713/wird.git` → branch `main`
+- **2026-12-24: every branch is joined into `main`** (`task-28-new-look` and `review-fixes`). GitHub's
+  default branch is still the old `master`.
 - **HEAD:** check `git log -1` — this file no longer pins a commit, because it went stale
   within days last time.
 - **⚠ The repo is PUBLIC** (confirmed 2026-10-03). Nothing personal or secret goes in any
@@ -90,29 +92,30 @@ app/src/main/java/com/mosman/wird/
 ├── ui/             # All composables (see below)
 │   └── theme/      # Clay.kt, Palette.kt, Scale.kt, Theme.kt
 ├── widget/         # WirdWidget.kt
-└── MainActivity.kt # Central orchestrator (1267 lines)
+└── MainActivity.kt # State, navigation, and what each screen may do
 ```
 
-### Biggest UI files (line counts)
-| File | Lines | What it does |
-|---|---|---|
-| SettingsScreen.kt | 3635 | All settings panels |
-| SetupScreen.kt | 2542 | 10-step beginner onboarding |
-| TodayScreen.kt | 2101 | Today's portion reader |
-| LifeSpaceDialogs.kt | 1957 | Mode/track management dialogs |
-| HomeScreen.kt | 1521 | Dashboard with cards |
-| MainActivity.kt | 1267 | State + navigation orchestrator |
-| Companion.kt | 1205 | AI companion chat + Tafsir |
-| AtmosphericHeader.kt | 771 | Gradient header with Canvas art |
-| CompanionBrain.kt | 610 | AI logic and intents |
-| ToolkitTour.kt | 497 | Feature tour overlay |
+### Where things are in `ui/` (split up on 2026-12-24)
+| Screen | Files |
+|---|---|
+| Home | HomeScreen, HomeHeader, HomeCards |
+| Reading page | TodayScreen, ChromeBar (top bar), AudioControls + PageListening (sound), DoneControl, TranslationDialog, ReadingPageDialogs |
+| Settings | SettingsScreen (which screen is open), SettingsMain, ReadingSettings, AudioSettings, NotificationSettings, PrivacySettings, SettingsRows (shared pieces), SettingsLabels |
+| Settings pop-ups | DailyTargetDialog, WeeklyScheduleDialog, PositionPicker, ReminderHelpDialogs |
+| Tracks | EditTrackDialog + TrackFields, TrackPositionPickerDialog, ManageTracksDialog |
+| Reminders | ReminderDialog, ReminderOptions |
+| First run | SetupScreen, ToolkitTour + TourSpots + TourArrow |
+| Not on screen | OldHomeCards, HomeMenu, AboutWirdDialog, AtmosphericHeader, FloatingIslandDock, SurahsTab (his decision, see docs/QUESTIONS-FOR-MUTALIB.md) |
+
+Rules that matter live outside the screens, with tests: `data/TrackDay.kt` (finish and undo a day),
+`audio/ListenPress.kt`, `domain/PortionLabels.kt` (the reminder's words), `domain/VerseQuestion.kt`.
 
 ### Theme/palette
 - **Forest green and cream**, pinned by Mutalib 2026-10-03 — PROFILE.md § 6f has the values
   and the measured contrast. Green `#245847` on cream `#F7F5ED`; dark ground `#191A1E` with
   light green `#8ED676`; gold `#C9A24B` as ornament only.
-- ⚠ The colours are hard-coded in the screens; `ui/theme/Palette.kt` still holds the old
-  teal tokens. See PROFILE.md § 6f before touching colour.
+- ⚠ Most colours are typed into the screens. Ask `colors.isDark` for dark mode; never compare a colour.
+  See PROFILE.md § 6f before touching colour.
 - Fonts: the system default plus `FontFamily.Serif` in four places. No Latin display font and no
   Amiri are bundled (checked 2026-10-03; the earlier line here was wrong). The mushaf uses the
   per-page QCF glyph fonts, downloaded on demand.
@@ -160,10 +163,9 @@ Tasks 1-10, 18, 19, 22, 25 — all core features.
 
 ## 6. Things the next session should NOT forget
 
-0. **Work in flight (2026-10-03): the onboarding redesign is being built by Antigravity** from
-   `design-source/onboarding/IMPLEMENT.md`. It owns `ui/SetupScreen.kt`, the new day-1 reminder
-   sheet and the wiring listed in that brief. **Don't edit those files until it lands**, or the two
-   sets of commits collide. Four items in that brief need Mutalib's yes before they are built.
+0. **SetupScreen.kt is waiting to be replaced** by the new first-time experience
+   (`design-source/onboarding/IMPLEMENT.md`), so it was left out of the split. Four items in that brief need
+   Mutalib's yes.
 
 1. **The user's most recent feedback was about the ToolkitTour arrows:** he wanted
    "thought-map style curly loop arrows pointing directly at features, descriptions close
@@ -196,7 +198,7 @@ Tasks 1-10, 18, 19, 22, 25 — all core features.
 - **Every task ends with a walkthrough** in plain words, not a changelog.
 - **Commit AND push after every meaningful change** — never wait for green build.
 - **ZERO AI attribution** in commits, PRs, or anything in the repo. Ever.
-- **Design Studio skill** auto-applies for any UI work. Palette Picker must run first.
+- The design, writing and naming skills are **paused** since 2026-11-27. Don't run them or their gates.
 - Color is always Mutalib's choice. Never pick colors for him.
 - Vector icons for controls; emojis allowed on streak/stats figures (Sacred Rule 6, amended
   2026-10-03 at his word).

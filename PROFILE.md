@@ -2987,3 +2987,18 @@ the microphone permission, and a six-step app tour. His answers:
   and "Recite rate" as recited days out of days read. The intro screen's sample question "Why
   did Jesus die?" is replaced: the Qur'an says he was not killed (4:157), so the app must not
   show that premise.
+
+## 5bk. Listening, recording and asking — how they behave since 24 December 2026
+
+Bug fixes that settled how something works, written down so they aren't undone by accident.
+
+- **Recording silences the reciter.** The microphone would otherwise keep the reciter's voice as the
+  reader's, which is the false record Sacred Rule 6 forbids. The ayah toolbar stays closed while recording
+  for the same reason.
+- **Choosing something to hear wins over what is playing.** A range or an ayah starts straight away. The
+  rule is `audio/ListenPress.kt`, with tests.
+- **A tapped reminder brings its own track forward for that visit,** without switching off automatic choice.
+- **Asking the Companion never erases the conversation.** Only "Clear" does, and it asks first.
+- **Settings only says audio is on the phone when it is.** Whole-sūrah downloads don't exist.
+- **Prayer reminders say when the place is a guess,** and offer to use a rough location, in
+  Settings > Notifications.

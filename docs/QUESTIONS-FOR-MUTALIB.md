@@ -23,8 +23,18 @@ server runs on Vercel.
 - **Task 23, WhatsApp for himself.** Needs his Meta developer console setup. ⚠ Never link his
   personal number to an unofficial gateway.
 
+- **Earlier designs still in the code.** About 3,400 lines draw things no screen shows any more: the old
+  Home cards (`ui/OldHomeCards.kt`), `AtmosphericHeader.kt`, `FloatingIslandDock.kt`, `SurahsTab.kt`, the
+  old About pop-up and overflow menu, and `PaletteTokens`. Delete them, or keep them for reference? Git
+  history keeps them either way.
+- **Downloading whole sūrahs for offline listening.** The button claimed to do it and didn't, so it is gone.
+  Audio kept on the phone stops at about 50 MB a voice, and the whole Qur'an is about 650 MB. Is it worth
+  building, and with what limit?
+
 ## Only a real phone can answer
 
+- **The fixes of 24 December** (docs/CODE-REVIEW-2026-10-07.md, "Where it stands"): the tour's highlights,
+  tapping a reminder, "play it" in the chat, playing a range, and Settings in light and dark.
 - **Task 14:** how accurate Recite & Review is, recited in his voice, in his room.
 - **Tasks 10 and 15:** whether reminders and the widget survive overnight on a Tecno, Infinix or
   itel phone. The emulator proves only the easy case.

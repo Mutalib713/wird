@@ -22,6 +22,34 @@ finding names a line, the line numbers are from that commit.
 - **Restructuring.** The biggest jobs: colours typed straight into the code about 1,900 times, a
   few very long screen files, and leftover code from the removed "Life Spaces" feature.
 
+## Where it stands, 24 December 2026
+
+Everything is on `main` now. The findings below are left as they were written.
+
+- **B1 to B33: all fixed.** B24 to B30 (the Companion and the recitation check) came last, on 24 December.
+- **R1: partly.** Every screen asks `colors.isDark` instead of comparing a colour. Most colours are still
+  typed into the screens.
+- **R2, R5, R6, R7, R8: done.**
+- **R3: not started.** `MainActivity` still holds the app's state. Finishing and undoing a day moved out to
+  `data/TrackDay.kt`.
+- **R4: done for Settings, Home, the reading page, the track editor and the reminder pop-up.**
+  `SetupScreen.kt` waits for the new first-time experience.
+
+Found on 24 December, and fixed:
+
+- "Play range" during playback only stopped the sound.
+- Starting a recording left the reciter playing, so the microphone could keep the reciter's voice.
+- Stopping a download could show "Check your connection", and the first press after a failure did nothing.
+- "I want to reflect more" doubled the daily pages.
+- Asking the Companion something wiped the conversation.
+- The Companion tab showed made-up past conversations.
+- Settings said sūrahs were downloaded when they weren't.
+- The rows for "Notifications are off" and for allowing a rough location had been lost in the redesign.
+- The tour pointed at buttons that had moved.
+- Moving a track's start page by page set ayah 1 of the sūrah, which is often on an earlier page.
+
+These were checked by unit tests and by reading. **None has been tried on a phone yet.**
+
 ## How to read each item
 
 Every item has an ID (B1 to B33 for bugs, R1 to R8 for restructuring). Each one says:
