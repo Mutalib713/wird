@@ -43,16 +43,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mosman.wird.domain.Commitment
-import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.Turn
+import com.mosman.wird.domain.verseAnswered
 import com.mosman.wird.ui.theme.LocalWirdColors
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * Companion Chat screen for the new look (PROFILE § 5bj, PLAN task 28).
@@ -61,18 +57,13 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun ChatScreen(
     turns: List<Turn>,
-    commitment: Commitment?,
-    checkingBackAt: String?,
     shortcuts: List<String>,
     surahName: String? = null,
     pageNumber: Int? = null,
-    doneMethod: Method? = null,
-    streak: Int = 0,
-    pagesLeft: Int = 0,
     onSend: (String) -> Unit,
     onBack: () -> Unit,
-    onNewChat: () -> Unit = {},
-    onOpenPortion: (() -> Unit)? = null,
+    onOpenPortion: () -> Unit,
+    onOpenVerse: (Pair<Int, Int>) -> Unit,
 ) {
     val colors = LocalWirdColors.current
     var typed by remember { mutableStateOf("") }
@@ -184,20 +175,14 @@ fun ChatScreen(
                         "your portion"
                     }
                     val welcomeText = "Assalamu Alaikum! Today's portion is $portionDesc. Ask about any verse, or adjust your daily plan and reminder times."
-                    NewLookBotMessage(
-                        text = welcomeText,
-                        onOpenPortion = onOpenPortion,
-                    )
+                    NewLookBotMessage(welcomeText, onOpenPortion, onOpenVerse)
                 }
             } else {
                 items(turns) { turn ->
                     if (turn.who == Speaker.YOU) {
                         NewLookUserMessage(text = turn.text)
                     } else {
-                        NewLookBotMessage(
-                            text = turn.text,
-                            onOpenPortion = onOpenPortion,
-                        )
+                        NewLookBotMessage(turn.text, onOpenPortion, onOpenVerse)
                     }
                 }
             }
@@ -323,7 +308,8 @@ private fun NewLookUserMessage(text: String) {
 @Composable
 private fun NewLookBotMessage(
     text: String,
-    onOpenPortion: (() -> Unit)? = null,
+    onOpenPortion: () -> Unit,
+    onOpenVerse: (Pair<Int, Int>) -> Unit,
 ) {
     val colors = LocalWirdColors.current
     val isVerseResponse = text.contains("━━━━━━━━━━━━━━━") || (text.contains(":") && text.contains("— Translation:"))
@@ -369,22 +355,9 @@ private fun NewLookBotMessage(
                         )
                     }
 
-                    if (onOpenPortion != null) {
-                        Spacer(Modifier.height(14.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(20.dp))
-                                .background(colors.action)
-                                .clickable { onOpenPortion() }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
-                            Text(
-                                text = "Open in Qur'an",
-                                fontSize = 13.5.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.onAction,
-                            )
-                        }
+                    // The verse the answer is about. It used to open today's portion instead.
+                    verseAnswered(text)?.let { verse ->
+                        MessageButton("Open in Qur'an") { onOpenVerse(verse) }
                     }
                 }
             }
@@ -395,6 +368,28 @@ private fun NewLookBotMessage(
                 lineHeight = 22.sp,
                 color = colors.ink,
             )
+            // The reply says "tap below", so there has to be something below.
+            if (text.contains("go to your portion")) MessageButton("Go to your portion", onOpenPortion)
         }
+    }
+}
+
+@Composable
+private fun MessageButton(label: String, onClick: () -> Unit) {
+    val colors = LocalWirdColors.current
+    Spacer(Modifier.height(14.dp))
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.action)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Medium,
+            color = colors.onAction,
+        )
     }
 }

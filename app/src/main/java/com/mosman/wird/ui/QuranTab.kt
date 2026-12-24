@@ -1,7 +1,6 @@
 package com.mosman.wird.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -31,18 +30,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.PaddingValues
@@ -54,7 +50,6 @@ import com.mosman.wird.domain.SurahIndex
 import com.mosman.wird.domain.JuzIndex
 import com.mosman.wird.domain.RevealedIn
 import com.mosman.wird.domain.arabicName
-import com.mosman.wird.domain.surahs
 import com.mosman.wird.ui.theme.LocalWirdColors
 
 enum class QuranSubView { MAIN, SURAHS, JUZ, SEARCH }
@@ -70,8 +65,8 @@ fun QuranTab(
     lastReadPage: Int,
     onOpenPage: (Int) -> Unit,
     onOpenBookmarks: () -> Unit,
+    onOpenRecent: () -> Unit,
     onOpenDownloads: () -> Unit,
-    onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
     initialSubView: QuranSubView = QuranSubView.MAIN,
     onSubViewChange: (QuranSubView) -> Unit = {},
@@ -250,7 +245,7 @@ fun QuranTab(
                     QuickAccessTile(
                         icon = WirdIcons.History,
                         label = "Recent",
-                        onClick = { onOpenPage(lastReadPage) },
+                        onClick = onOpenRecent,
                         modifier = Modifier.weight(1f),
                     )
                     QuickAccessTile(
@@ -619,18 +614,6 @@ private fun JuzBrowserScreen(
     onOpenSearch: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    // 30 Juz definitions: Juz index to first page
-    val juzPages = remember {
-        listOf(
-            1 to 1, 2 to 22, 3 to 42, 4 to 62, 5 to 82,
-            6 to 102, 7 to 121, 8 to 142, 9 to 162, 10 to 182,
-            11 to 201, 12 to 222, 13 to 242, 14 to 262, 15 to 282,
-            16 to 302, 17 to 322, 18 to 342, 19 to 362, 20 to 382,
-            21 to 402, 22 to 422, 23 to 442, 24 to 462, 25 to 482,
-            26 to 502, 27 to 522, 28 to 542, 29 to 562, 30 to 582,
-        )
-    }
-
     BackHandler(onBack = onBack)
 
     Column(
@@ -678,7 +661,7 @@ private fun JuzBrowserScreen(
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
         ) {
-            items(juzPages) { (juzNumber, startPage) ->
+            items(JuzIndex.all) { (juzNumber, startPage) ->
                 val surahName = SurahIndex.on(startPage).firstOrNull()?.name ?: ""
                 Card(
                     shape = RoundedCornerShape(14.dp),

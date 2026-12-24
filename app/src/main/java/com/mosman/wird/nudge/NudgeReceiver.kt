@@ -11,8 +11,7 @@ import com.mosman.wird.MainActivity
 import com.mosman.wird.R
 import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.assignmentOn
-import com.mosman.wird.domain.ayahRangeIn
-import com.mosman.wird.domain.pages
+import com.mosman.wird.domain.title
 import java.time.LocalDate
 
 /** Fires when the alarm goes off, and posts the notification. */
@@ -88,29 +87,15 @@ class NudgeReceiver : BroadcastReceiver() {
         // direction. It used to ignore the direction, so a back-to-front track was told the
         // wrong page.
         val assignment = track.assignmentOn(today)
-        val surahs = com.mosman.wird.domain.SurahIndex.across(assignment.pages)
-        val primarySurah = surahs.firstOrNull() ?: com.mosman.wird.domain.SurahIndex.on(assignment.startPage).firstOrNull()
-        val ayahRange = if (primarySurah != null) {
-            // Today's verses only: a half-page portion used to be announced as the whole page.
-            assignment.ayahRangeIn(
-                primarySurah.number,
-                track.startVerseSurah?.let { s -> track.startVerseAyah?.let { a -> s to a } },
-            )
-        } else null
-
         val pageSpan = if (assignment.startPage == assignment.endPage) {
             "Page ${assignment.startPage}"
         } else {
             "Pages ${assignment.startPage}–${assignment.endPage}"
         }
 
-        val contentText = if (primarySurah != null && ayahRange != null) {
-            "Time to recite ${primarySurah.name} ($ayahRange) · $pageSpan"
-        } else if (primarySurah != null) {
-            "Time to recite ${primarySurah.name} · $pageSpan"
-        } else {
-            "Time to recite $pageSpan"
-        }
+        // Today's verses only: a half-page portion used to be announced as the whole page.
+        val start = track.startVerseSurah?.let { s -> track.startVerseAyah?.let { a -> s to a } }
+        val contentText = "Time to recite ${assignment.title(start)} · $pageSpan"
 
         // Each track's own number, and request codes built from it: with shared codes, a second
         // track's notification rewrote the first one's tap and reply buttons to its own track.

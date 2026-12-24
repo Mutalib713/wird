@@ -17,8 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.mosman.wird.audio.AudioQuality
-import com.mosman.wird.audio.ModelDownload
 import com.mosman.wird.audio.Recogniser
 import com.mosman.wird.audio.WhisperNative
 import com.mosman.wird.data.DayLogStore
@@ -33,7 +31,6 @@ import com.mosman.wird.mushaf.MushafDownloadService
 import com.mosman.wird.mushaf.MushafRepository
 import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
-import com.mosman.wird.domain.ReadingPlan
 import com.mosman.wird.domain.assignPortion
 import com.mosman.wird.domain.checkRecitation
 import com.mosman.wird.domain.pages
@@ -43,8 +40,6 @@ import com.mosman.wird.domain.plan
 import com.mosman.wird.domain.portionKeys
 import com.mosman.wird.domain.verseAssignment
 import com.mosman.wird.data.encodeSchedule
-import com.mosman.wird.domain.LifeSpace
-import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.VerseIndex
 import com.mosman.wird.domain.TrackType
 import com.mosman.wird.domain.TrackScheduleMode
@@ -65,10 +60,8 @@ import com.mosman.wird.data.TafsirRepository
 import com.mosman.wird.data.TranslationSource
 import com.mosman.wird.data.Translations
 import com.mosman.wird.domain.PageVerses
-import com.mosman.wird.ui.WirdTopBar
 import com.mosman.wird.ui.theme.LocalWirdColors
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import com.mosman.wird.ui.BookmarkGlyph
@@ -76,16 +69,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.mosman.wird.audio.Recitation
-import com.mosman.wird.domain.withPlanChanges
-import com.mosman.wird.domain.verseTarget
 import com.mosman.wird.data.BookmarkStore
 import com.mosman.wird.data.ConversationStore
 import com.mosman.wird.data.DataOnDevice
 import com.mosman.wird.data.Export
 import com.mosman.wird.domain.Commitment
-import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.SurahIndex
+import com.mosman.wird.domain.withPlanChanges
+import com.mosman.wird.domain.verseTarget
 import com.mosman.wird.ui.BookmarksScreen
 import com.mosman.wird.ui.ChatScreen
 import com.mosman.wird.ui.HomeScreen
@@ -95,22 +87,21 @@ import com.mosman.wird.ui.RecitationsScreen
 import com.mosman.wird.ui.SettingsScreen
 import com.mosman.wird.ui.SettingsDialog
 import com.mosman.wird.ui.SettingsSubScreen
-import com.mosman.wird.ui.TourSpots
-import com.mosman.wird.ui.SurahsTab
 import com.mosman.wird.ui.WirdTab
 import com.mosman.wird.ui.WirdBottomBar
 import com.mosman.wird.ui.QuranTab
 import com.mosman.wird.ui.QuranSubView
 import com.mosman.wird.ui.CompanionTab
-import kotlinx.coroutines.Job
 import com.mosman.wird.ui.YourWirdTab
 import com.mosman.wird.ui.WirdSegment
 import com.mosman.wird.ui.ToolkitSpotlightOverlay
+import com.mosman.wird.ui.TourSpots
 import com.mosman.wird.ui.SetupScreen
 import com.mosman.wird.ui.TodayScreen
 import com.mosman.wird.ui.positionLabelFor
 import com.mosman.wird.ui.theme.WirdTheme
 import com.mosman.wird.widget.refreshWidget
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -120,21 +111,35 @@ import java.time.LocalDateTime
 /** Where the app can be. There is no home screen; today's portion is the front door. */
 private enum class Screen { SETUP, TODAY, SETTINGS, BOOKMARKS }
 
+private const val KEY_SHOWN_TRACK = "shown_track"
+
 /** Tracks where the user opened a reading page from, so back returns correctly. */
 private enum class PageSource { HOME, SURAHS, BOOKMARKS }
 
 class MainActivity : ComponentActivity() {
-    private var overrideTrackId: String? = null
-    private var onNewTrackSelected: ((String) -> Unit)? = null
+    /**
+     * A track shown instead of the one the schedule would pick: the one whose reminder was tapped,
+     * or the one just finished on the reading page. Cleared when another is chosen and at midnight.
+     */
+    private var shownTrackId by mutableStateOf<String?>(null)
+
+    /** Counts taps on a reminder, so tapping the same one twice still brings its track forward. */
+    private var reminderTaps by mutableIntStateOf(0)
+
+    private fun showReminderTrack(intent: android.content.Intent?) {
+        shownTrackId = intent?.getStringExtra(com.mosman.wird.nudge.Nudge.EXTRA_TRACK_ID) ?: return
+        reminderTaps++
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_SHOWN_TRACK, shownTrackId)
+    }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val nudgeTrackId = intent.getStringExtra(com.mosman.wird.nudge.Nudge.EXTRA_TRACK_ID)
-        if (nudgeTrackId != null) {
-            overrideTrackId = nudgeTrackId
-            onNewTrackSelected?.invoke(nudgeTrackId)
-        }
+        showReminderTrack(intent)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -144,9 +149,12 @@ class MainActivity : ComponentActivity() {
         val days = DayLogStore(this)
         val bookmarks = BookmarkStore(filesDir)
 
-        val initialNudgeTrackId = intent?.getStringExtra(com.mosman.wird.nudge.Nudge.EXTRA_TRACK_ID)
-        if (initialNudgeTrackId != null) {
-            overrideTrackId = initialNudgeTrackId
+        // Only on a fresh start: when Android rebuilds the screen it hands back the same old intent,
+        // which would undo whichever track was chosen since.
+        if (savedInstanceState == null) {
+            showReminderTrack(intent)
+        } else {
+            shownTrackId = savedInstanceState.getString(KEY_SHOWN_TRACK)
         }
 
         setContent {
@@ -164,22 +172,10 @@ class MainActivity : ComponentActivity() {
             var today by remember { mutableStateOf(LocalDate.now()) }
             var allTracks by remember { mutableStateOf(store.getReadingTracks(today)) }
             var activeTrack by remember {
-                mutableStateOf(overrideTrackId?.let { id -> store.getReadingTracks(today).firstOrNull { it.id == id } } ?: store.activeTrack(today))
+                mutableStateOf(shownTrackId?.let { id -> allTracks.firstOrNull { it.id == id } } ?: store.activeTrack(today))
             }
             var trackScheduleMode by remember { mutableStateOf(store.trackScheduleMode) }
             var commitment by remember(activeTrack.id) { mutableStateOf(store.commitmentFor(activeTrack.id)) }
-
-            DisposableEffect(Unit) {
-                onNewTrackSelected = { id ->
-                    overrideActiveTrackId = id
-                    val currentTracks = store.getReadingTracks(today)
-                    allTracks = currentTracks
-                    activeTrack = currentTracks.firstOrNull { it.id == id } ?: store.activeTrack(today)
-                }
-                onDispose {
-                    onNewTrackSelected = null
-                }
-            }
 
             val widgetScope = rememberCoroutineScope()
             fun nudgeWidget() {
@@ -212,13 +208,23 @@ class MainActivity : ComponentActivity() {
             var logVersion by remember { mutableIntStateOf(0) }
             val logs = remember(logVersion) { days.all() }
 
-            /** Re-read the tracks and the log after anything changed either. */
+            /**
+             * Re-read the tracks and the log after anything changed either, and redraw the widget
+             * from the same data. Changes made in Settings used to miss the widget.
+             */
             fun refresh() {
                 allTracks = store.getReadingTracks(today)
-                activeTrack = overrideActiveTrackId?.let { id -> allTracks.firstOrNull { it.id == id } } ?: store.activeTrack(today)
+                activeTrack = shownTrackId?.let { id -> allTracks.firstOrNull { it.id == id } } ?: store.activeTrack(today)
                 trackScheduleMode = store.trackScheduleMode
                 commitment = store.commitmentFor(activeTrack.id)
                 logVersion++
+                nudgeWidget()
+            }
+
+            fun selectTrack(id: String) {
+                shownTrackId = null
+                store.setActiveTrack(id)
+                refresh()
             }
 
             // B1: Update today on resume so overnight backgrounding never writes on yesterday's date
@@ -252,12 +258,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // B1: When today changes, refresh tracks and nudge widget
+            // B1: When today changes, refresh tracks and the widget. A track shown for yesterday is
+            // let go. ⚠ Not on the first run: this also runs when the app opens, and clearing it
+            // then is why tapping a reminder never opened that reminder's track.
+            var shownDay by remember { mutableStateOf(today) }
             LaunchedEffect(today) {
-                overrideActiveTrackId = null
-                overrideTrackId = null
+                if (shownDay != today) {
+                    shownTrackId = null
+                    shownDay = today
+                }
                 refresh()
-                nudgeWidget()
             }
             var settingsInitialDialog by remember { mutableStateOf<SettingsDialog?>(null) }
             var settingsInitialSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
@@ -276,16 +286,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            androidx.compose.runtime.DisposableEffect(Unit) {
+            var saved by remember { mutableStateOf(bookmarks.all()) }
             // Per track and day: one track's result used to show under the next track.
             var checkState by remember(activeTrack.id, today) { mutableStateOf<CheckState>(CheckState.Idle) }
             val reviewVerses = remember(logVersion, activeTrack.id, today) { days.reviewFor(today, activeTrack.id) }
-                onNewTrackSelected = { _ -> refresh() }
-                onDispose {
-                    onNewTrackSelected = null
-                }
-            }
-            var saved by remember { mutableStateOf(bookmarks.all()) }
             /** What is on the phone, for the "Your data" row. Refreshed after either action. */
             var onDevice by remember { mutableStateOf<DataOnDevice?>(null) }
             var exportNote by remember { mutableStateOf<String?>(null) }
@@ -370,7 +374,25 @@ class MainActivity : ComponentActivity() {
             var isWirdSession by remember { mutableStateOf(true) }
             /** Where this reading page was opened from, for correct back navigation. */
             var pageSource by remember { mutableStateOf(PageSource.HOME) }
+            /** Which half of Bookmarks & Recents to open on. */
+            var startOnBookmarks by remember { mutableStateOf(false) }
+            fun openBookmarks(onSavedAyahs: Boolean) {
+                startOnBookmarks = onSavedAyahs
+                screen = Screen.BOOKMARKS
+            }
+            /** Asked for in the chat ("play it"): the page starts playing as soon as it opens. */
+            var listenOnOpen by remember { mutableStateOf(false) }
             val playback = remember { Recitation(this@MainActivity) }
+
+            // A tapped reminder brings its own track forward, whatever was open.
+            LaunchedEffect(reminderTaps) {
+                if (reminderTaps == 0 || screen == Screen.SETUP) return@LaunchedEffect
+                onChat = false
+                onPage = false
+                tab = WirdTab.HOME
+                screen = Screen.TODAY
+                refresh()
+            }
 
             /**
              * Re-arm and remember what happened.
@@ -392,9 +414,18 @@ class MainActivity : ComponentActivity() {
                 reArm()
             }
 
+            fun askForLocation() {
+                if (!Where.hasPermission(this@MainActivity)) askLocation.launch(Where.PERMISSION)
+            }
+
+            // Location comes after the answer, not beside it. Android shows one permission question
+            // at a time and drops the second, so on Android 13+ location was never asked for.
             val askNotifications = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission(),
-            ) { reArm() }
+            ) {
+                reArm()
+                askForLocation()
+            }
 
             /**
              * Ask for the two things the reminder needs, at the moment it starts to mean
@@ -409,9 +440,8 @@ class MainActivity : ComponentActivity() {
             fun askForWhatTheReminderNeeds() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-                if (!Where.hasPermission(this@MainActivity)) {
-                    askLocation.launch(Where.PERMISSION)
+                } else {
+                    askForLocation()
                 }
             }
 
@@ -456,18 +486,22 @@ class MainActivity : ComponentActivity() {
                 settingsInitialSubScreen = SettingsSubScreen.MAIN
                 screen = Screen.TODAY
             }
-            BackHandler(enabled = !onChat && screen == Screen.BOOKMARKS) {
-                tab = WirdTab.HOME
-                screen = Screen.TODAY
-            }
-            BackHandler(enabled = !onChat && screen == Screen.TODAY && onPage) {
+            // Back to the tab it was opened from. It always went to Home, even from Qur'an.
+            BackHandler(enabled = !onChat && screen == Screen.BOOKMARKS) { screen = Screen.TODAY }
+            fun leavePage() {
                 onPage = false
                 when (pageSource) {
                     PageSource.SURAHS -> tab = WirdTab.QURAN
                     PageSource.BOOKMARKS -> screen = Screen.BOOKMARKS
-                    PageSource.HOME -> { /* stay on HOME tab, which is the default */ }
+                    PageSource.HOME -> Unit
+                }
+                // A finished track was held on the page. Now the schedule picks the next one.
+                if (activeTrack.isCompletedToday(today)) {
+                    shownTrackId = null
+                    refresh()
                 }
             }
+            BackHandler(enabled = !onChat && screen == Screen.TODAY && onPage) { leavePage() }
             BackHandler(enabled = !onChat && screen == Screen.TODAY && !onPage && tab != WirdTab.HOME) {
                 tab = WirdTab.HOME
             }
@@ -497,6 +531,13 @@ class MainActivity : ComponentActivity() {
                 else -> activeTrack.assignmentOn(today)
             }
 
+            /** Where a page portion starts, if not at the top: today's saved start once it is done. */
+            val portionStart = if (isTrackDoneToday) {
+                remember(logVersion, activeTrack.id, today) { days.firstVerseFor(today, activeTrack.id) }
+            } else {
+                startVerse
+            }
+
             /**
              * Listen back to [file] for [trackId], checking it against the verses in [keys].
              *
@@ -513,7 +554,7 @@ class MainActivity : ComponentActivity() {
                 file: java.io.File,
                 trackId: String = activeTrack.id,
                 pages: List<Int> = assignment.pages,
-                keys: Set<String> = assignment.portionKeys(startVerse).toSet(),
+                keys: Set<String> = assignment.portionKeys(portionStart).toSet(),
             ) {
                 if (!recogniser.ready() || !file.exists()) return
                 // Pinned, so a check that runs past midnight is saved on the day it was recited.
@@ -645,6 +686,15 @@ class MainActivity : ComponentActivity() {
 
                 val isPortionDone = (trackDoneMethod != null || isTrackDoneToday)
 
+                // Plan changes take effect today, not tomorrow: the portion is worked out from the
+                // track every time it is drawn. All of them together, because "switch to pages"
+                // decides whether the others can be made at all.
+                val verseTarget = activeTrack.verseTarget
+                if (activeTrack.withPlanChanges(actions) != activeTrack) {
+                    store.editTrack(activeTrack.id) { it.withPlanChanges(actions) }
+                    refresh()
+                }
+
                 actions.forEach { action ->
                     when (action) {
                         // A commitment becomes a real alarm. This is the whole point: task
@@ -683,15 +733,6 @@ class MainActivity : ComponentActivity() {
                                 // Already marked done today; keep position stable.
                             } else {
                                 // Sacred Rule 5: Reading position NEVER creeps or advances automatically
-                // Plan changes take effect today, not tomorrow: the portion is worked out from the
-                // track every time it is drawn. All of them together, because "switch to pages"
-                // decides whether the others can be made at all.
-                val verseTarget = activeTrack.verseTarget
-                if (activeTrack.withPlanChanges(actions) != activeTrack) {
-                    store.editTrack(activeTrack.id) { it.withPlanChanges(actions) }
-                    refresh()
-                }
-
                                 // without user reading and confirming it from the daily portion.
                                 // We do NOT advance position or mark done in database from chat quick replies.
                             }
@@ -704,6 +745,9 @@ class MainActivity : ComponentActivity() {
                             onChat = false
                         }
                         is CompanionAction.Listen -> {
+                            openPage = null
+                            isWirdSession = true
+                            listenOnOpen = true
                             onPage = true
                             pageSource = PageSource.HOME
                             onChat = false
@@ -759,6 +803,7 @@ class MainActivity : ComponentActivity() {
                             progress,
                             positionLabelFor(startVerse, Mushaf.pageOf(position)),
                             isDone = isPortionDone,
+                            verseTarget = verseTarget,
                         ),
                     )
                 }
@@ -780,30 +825,24 @@ class MainActivity : ComponentActivity() {
                     // a tab bar under it does not.
                     ChatScreen(
                         turns = turns,
-                        commitment = if (doneMethod == null) commitment else null,
-                        checkingBackAt = (armed as? Armed.At)?.time?.let(::clockLabel)
-                            ?: (armed as? Armed.AtFallback)?.time?.let(::clockLabel),
                         shortcuts = listOf("Tafsir & Translation", "How am I doing?", "Where am I?", "Already recited today", "Remind in 1 hour", "Not today"),
                         surahName = assignment.surahs.firstOrNull()?.name,
                         pageNumber = assignment.pages.firstOrNull(),
-                        doneMethod = doneMethod,
-                        streak = progress.currentStreak,
-                        pagesLeft = (Mushaf.PAGES - Mushaf.pageOf(position)).coerceAtLeast(0),
                         onSend = { said(it) },
                         onBack = { onChat = false },
-                        onNewChat = {
-                            chat.clear()
-                            val surah = assignment.surahs.firstOrNull()?.name ?: "your daily portion"
-                            val page = assignment.pages.firstOrNull() ?: Mushaf.pageOf(position)
-                            val greeting = "Assalamu Alaikum! Fresh reflection started for '${activeTrack.name}' (Page $page, $surah). How did your recitation go today, and what would you like to reflect on?"
-                            turns = chat.say(Speaker.WIRD, greeting)
-                        },
                         onOpenPortion = {
-                            onChat = false
-                            verseTarget = verseTarget,
-                            onPage = true
-                            pageSource = PageSource.HOME
+                            openPage = null
                             isWirdSession = true
+                            pageSource = PageSource.HOME
+                            onPage = true
+                            onChat = false
+                        },
+                        onOpenVerse = { verse ->
+                            openPage = VerseIndex.pageOf(verse)
+                            isWirdSession = false
+                            pageSource = PageSource.HOME
+                            onPage = true
+                            onChat = false
                         },
                     )
                 } else if (screen == Screen.SETUP) {
@@ -846,7 +885,9 @@ class MainActivity : ComponentActivity() {
                     if (onPage) {
                         TodayScreen(
                             assignment = assignment,
-                            startVerse = startVerse,
+                            startVerse = portionStart,
+                            listenOnOpen = listenOnOpen,
+                            onListenStarted = { listenOnOpen = false },
                             onSettings = { screen = Screen.SETTINGS },
                             openPage = openPage,
                             onOpenPageHandled = { openPage = null },
@@ -882,14 +923,7 @@ class MainActivity : ComponentActivity() {
                             audioQuality = audioQuality,
                             readingMode = readingMode,
                             dark = pageDark,
-                            onBack = {
-                                onPage = false
-                                when (pageSource) {
-                                    PageSource.SURAHS -> tab = WirdTab.QURAN
-                                    PageSource.BOOKMARKS -> screen = Screen.BOOKMARKS
-                                    PageSource.HOME -> { /* stay on HOME tab */ }
-                                }
-                            },
+                            onBack = { leavePage() },
                             isBookmarked = { key -> bookmarks.has(key) },
                             onToggleBookmark = { key ->
                                 bookmarks.toggle(key)
@@ -918,7 +952,6 @@ class MainActivity : ComponentActivity() {
                                     firstVerse = firstVerseToSave,
                                     verseCount = doneAssignment.verses?.size,
                                 )
-                                nudgeWidget()
 
                                 // ---- listen back, if this phone can. PLAN task 14 ----
                                 //
@@ -950,6 +983,8 @@ class MainActivity : ComponentActivity() {
                                 // stable within a day.
                                 // The streak and total are not counted here: they are read from
                                 // the log, which now has today's row. See TrackRecord.kt.
+                                // The page keeps the finished track, and its check, until it closes.
+                                shownTrackId = doneTrack.id
                                 store.advanceTrack(doneTrack.id, doneAssignment.nextStartUnit, doneAssignment.nextVerse)
                                 refresh()
                             },
@@ -965,7 +1000,6 @@ class MainActivity : ComponentActivity() {
                                     store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
                                 }
                                 refresh()
-                                nudgeWidget()
                             },
                             isWirdSession = isWirdSession,
                             onBrowseSurahs = if (isWirdSession) ({
@@ -977,6 +1011,7 @@ class MainActivity : ComponentActivity() {
                         when (tab) {
                             WirdTab.HOME -> HomeScreen(
                                 assignment = assignment,
+                                portionStart = portionStart,
                                 progress = progress,
                                 doneMethod = trackDoneMethod,
                                 recent = currentTrackLogs.sortedByDescending { it.date },
@@ -994,7 +1029,7 @@ class MainActivity : ComponentActivity() {
                                 ),
                                 readerName = readerName,
                                 mode = readingMode,
-                                onOpenBookmarks = { screen = Screen.BOOKMARKS },
+                                onOpenBookmarks = { openBookmarks(onSavedAyahs = false) },
                                 onMenu = { menuOpen = true },
                                 menu = {
                                     if (menuOpen) {
@@ -1009,7 +1044,7 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onBookmarks = {
                                                 menuOpen = false
-                                                screen = Screen.BOOKMARKS
+                                                openBookmarks(onSavedAyahs = false)
                                             },
                                             onSettings = { menuOpen = false; screen = Screen.SETTINGS },
                                             onDismiss = { menuOpen = false },
@@ -1041,8 +1076,9 @@ class MainActivity : ComponentActivity() {
                                         verseCount = doneAssignment.verses?.size,
                                     )
                                     store.advanceTrack(doneTrack.id, doneAssignment.nextStartUnit, doneAssignment.nextVerse)
+                                    // A track a reminder brought forward is finished with now.
+                                    shownTrackId = null
                                     refresh()
-                                    nudgeWidget()
                                 },
                                 onUndoMarkRead = {
                                     val savedFirstVerse = days.firstVerseFor(today, activeTrack.id)
@@ -1054,7 +1090,6 @@ class MainActivity : ComponentActivity() {
                                         store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
                                     }
                                     refresh()
-                                    nudgeWidget()
                                 },
                                 onNavigateTab = { t -> tab = t },
                                 onOpenSurahs = {
@@ -1072,10 +1107,7 @@ class MainActivity : ComponentActivity() {
                                 allTracks = allTracks,
                                 scheduleMode = trackScheduleMode,
                                 onSelectTrack = { track ->
-                                    overrideActiveTrackId = null
-                                    overrideTrackId = null
-                                    store.setActiveTrack(track.id)
-                                    refresh()
+                                    selectTrack(track.id)
                                 },
                                 onToggleScheduleMode = {
                                     val newMode = if (trackScheduleMode == TrackScheduleMode.AUTOMATIC) {
@@ -1083,8 +1115,7 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         TrackScheduleMode.AUTOMATIC
                                     }
-                                    overrideActiveTrackId = null
-                                    overrideTrackId = null
+                                    shownTrackId = null
                                     store.trackScheduleMode = newMode
                                     refresh()
                                 },
@@ -1107,44 +1138,25 @@ class MainActivity : ComponentActivity() {
                                     isWirdSession = false
                                     pageSource = PageSource.SURAHS
                                 },
-                                onOpenBookmarks = { screen = Screen.BOOKMARKS },
+                                onOpenBookmarks = { openBookmarks(onSavedAyahs = true) },
+                                onOpenRecent = { openBookmarks(onSavedAyahs = false) },
                                 onOpenDownloads = {
                                     settingsInitialSubScreen = SettingsSubScreen.AUDIO_DOWNLOADS
                                     settingsInitialDialog = SettingsDialog.DOWNLOAD_AMOUNT
                                     screen = Screen.SETTINGS
                                 },
-                                onOpenSearch = {
-                                    // Search handled in Quran tab
-                                },
                             )
 
                             WirdTab.COMPANION -> CompanionTab(
                                 turns = turns,
-                                commitment = commitment,
-                                checkingBackAt = commitment?.spoken,
                                 trackName = activeTrack.name,
-                                surahName = assignment.surahs.firstOrNull()?.name,
-                                pageNumber = assignment.startPage,
-                                doneMethod = trackDoneMethod,
-                                streak = progress?.currentStreak ?: 0,
-                                onSend = { said(it) },
-                                onOpenPortion = {
-                                    onPage = true
-                                    isWirdSession = true
-                                    pageSource = PageSource.HOME
+                                // Asking adds to the conversation. It used to erase it first, with no
+                                // warning, although "Clear" asks before doing the same thing.
+                                onAsk = {
+                                    said(it)
+                                    if (!onPage) onChat = true
                                 },
                                 onOpenChat = { onChat = true },
-                                onStartNewChat = { prompt ->
-                                    chat.clear()
-                                    val surah = assignment.surahs.firstOrNull()?.name ?: "your daily portion"
-                                    val page = assignment.pages.firstOrNull() ?: Mushaf.pageOf(position)
-                                    val greeting = "Assalamu Alaikum! Fresh reflection started for '${activeTrack.name}' (Page $page, $surah). How did your recitation go today, and what would you like to reflect on?"
-                                    turns = chat.say(Speaker.WIRD, greeting)
-                                    if (prompt.isNotBlank()) {
-                                        said(prompt)
-                                    }
-                                    onChat = true
-                                },
                                 onClearChat = {
                                     chat.clear()
                                     turns = emptyList()
@@ -1163,7 +1175,7 @@ class MainActivity : ComponentActivity() {
                                         coveredFor = { d, tid -> tid?.let { days.coveredOn(d, it) } },
                                         transcriptionFor = { d, tid -> tid?.let { days.transcriptionFor(d, it) } },
                                         hasCorruptLogs = remember(logVersion) { days.hasCorruptFiles() },
-                                        onPlay = { f -> playback.play(f) },
+                                        onPlay = { f, onFinished -> playback.play(f, onFinished) },
                                         onStop = { playback.stopPlaying() },
                                         onBack = { showRecordings = false },
                                     )
@@ -1175,10 +1187,7 @@ class MainActivity : ComponentActivity() {
                                         logs = logs,
                                         initialSegment = wirdSegment,
                                         onSelectTrack = { track ->
-                                            overrideActiveTrackId = null
-                                            overrideTrackId = null
-                                            store.setActiveTrack(track.id)
-                                            refresh()
+                                            selectTrack(track.id)
                                         },
                                         onCreateTrack = {
                                             settingsInitialDialog = SettingsDialog.EDIT_TRACK
@@ -1204,20 +1213,20 @@ class MainActivity : ComponentActivity() {
                                 }
                                 tab = picked
                             },
+                            tourSpots = tourSpots,
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
 
                         if (showToolkitTour) {
                             ToolkitSpotlightOverlay(
+                                spots = tourSpots,
+                                homeScroll = homeScrollState,
                                 onDismiss = {
                                     store.hasSeenToolkitTour = true
                                     showToolkitTour = false
                                 },
-                            tourSpots = tourSpots,
                             )
                         }
-                                spots = tourSpots,
-                                homeScroll = homeScrollState,
                     }
                   }
                 }
@@ -1357,7 +1366,8 @@ class MainActivity : ComponentActivity() {
                             }
                             refresh()
                         },
-                        onLifeSpacesChanged = { refresh() },
+                        // Its days, its reminder or the track itself may have changed.
+                        onLifeSpacesChanged = { refresh(); reArm() },
                         onToolkitTour = {
                             store.hasSeenToolkitTour = false
                             showToolkitTour = true
@@ -1381,6 +1391,7 @@ class MainActivity : ComponentActivity() {
                     BookmarksScreen(
                         bookmarks = saved,
                         recentPages = allRecents,
+                        startOnBookmarks = startOnBookmarks,
                         onOpenPage = { p ->
                             store.recordRecentPage(p)
                             openPage = p
@@ -1403,10 +1414,7 @@ class MainActivity : ComponentActivity() {
                             bookmarks.toggle(key)
                             saved = bookmarks.all()
                         },
-                        onBack = {
-                            tab = WirdTab.HOME
-                            screen = Screen.TODAY
-                        },
+                        onBack = { screen = Screen.TODAY },
                     )
                 }
 
@@ -1416,15 +1424,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
-/**
- * "8:10 pm" from an armed alarm time.
- *
- * The chat shows the real scheduled moment rather than re-deriving one, so what it promises
- * and what `dumpsys alarm` will show can never drift apart.
- */
-private fun clockLabel(at: java.time.ZonedDateTime): String =
-    at.format(java.time.format.DateTimeFormatter.ofPattern("h:mm a")).lowercase()
 
 /**
  * Whether the app is currently painting dark, whatever the setting says.

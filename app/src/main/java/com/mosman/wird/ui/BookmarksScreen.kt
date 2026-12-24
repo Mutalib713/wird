@@ -60,12 +60,13 @@ fun BookmarksScreen(
     onOpenPage: (Int) -> Unit,
     onOpenBookmark: (Bookmark) -> Unit,
     onRemoveBookmark: (String) -> Unit,
+    startOnBookmarks: Boolean,
     onBack: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
 
     // 0 = Recent pages, 1 = Ayah bookmarks
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableIntStateOf(if (startOnBookmarks) 1 else 0) }
 
     BackHandler(onBack = onBack)
 

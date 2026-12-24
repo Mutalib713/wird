@@ -1,6 +1,5 @@
 package com.mosman.wird.ui
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,8 @@ import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Progress
 import com.mosman.wird.domain.ReadingTrack
-import com.mosman.wird.domain.unitsLabel
+import com.mosman.wird.domain.amountLabel
+import com.mosman.wird.domain.daysLabel
 import com.mosman.wird.ui.theme.LocalWirdColors
 import java.io.File
 import java.time.LocalDate
@@ -201,7 +201,7 @@ fun YourWirdTab(
                                             color = colors.ink,
                                         )
                                         Text(
-                                            text = "${unitsLabel(track.dailyUnits)} · Every day",
+                                            text = "${track.amountLabel()} · ${track.daysLabel()}",
                                             fontSize = 13.sp,
                                             color = colors.ink2,
                                         )

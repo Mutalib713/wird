@@ -42,7 +42,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,7 +70,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mosman.wird.audio.RecitationModel
@@ -104,7 +102,6 @@ import com.mosman.wird.domain.HeardResult
 import com.mosman.wird.domain.heardLabel
 import com.mosman.wird.domain.judgeRecitation
 import com.mosman.wird.domain.Surah
-import com.mosman.wird.domain.linesOn
 import com.mosman.wird.domain.versesOn
 import com.mosman.wird.domain.pages
 import com.mosman.wird.mushaf.MushafRepository
@@ -134,6 +131,9 @@ fun TodayScreen(
     assignment: Assignment,
     /** Where the reader said they were, when that is partway down the first page. */
     startVerse: Pair<Int, Int>? = null,
+    /** Start playing today's portion as soon as the page opens. [onListenStarted] clears it. */
+    listenOnOpen: Boolean = false,
+    onListenStarted: () -> Unit = {},
     onSettings: () -> Unit = {},
     /** A page to open, set when a surah is picked from the Sūrahs tab. Consumed once. */
     openPage: Int? = null,
@@ -547,6 +547,13 @@ fun TodayScreen(
 
             startRecitation(list, begin, rangeRepeatCount)
         }
+    }
+
+    // "Play it" in the chat. It only opened this page before, and nothing played.
+    LaunchedEffect(listenOnOpen) {
+        if (!listenOnOpen) return@LaunchedEffect
+        onListenStarted()
+        listen()
     }
 
     // **The reading surface carries its own light and dark.** His instruction, 2026-08-19:

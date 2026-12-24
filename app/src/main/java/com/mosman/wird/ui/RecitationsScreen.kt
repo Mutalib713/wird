@@ -33,6 +33,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +48,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosman.wird.domain.DayLog
-import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.SurahIndex
@@ -72,7 +72,8 @@ fun RecitationsScreen(
     coveredFor: (LocalDate, String?) -> Pair<Int, Int>? = { _, _ -> null },
     transcriptionFor: (LocalDate, String?) -> String? = { _, _ -> null },
     hasCorruptLogs: Boolean = false,
-    onPlay: (File) -> Unit,
+    /** Plays a file and says when it ends, or at once when it can't be played. */
+    onPlay: (File, () -> Unit) -> Unit,
     onStop: () -> Unit = {},
     onBack: () -> Unit = {},
 ) {
@@ -85,6 +86,8 @@ fun RecitationsScreen(
     var selectedTrackIdFilter by remember(activeTrack) { mutableStateOf(activeTrack?.id) }
     var expandedKeys by remember { mutableStateOf(setOf<String>()) }
     var playingFile by remember { mutableStateOf<File?>(null) }
+    // Leaving takes the stop button away, so the sound stops too.
+    DisposableEffect(Unit) { onDispose(onStop) }
 
     // Only logs with an actual audio recording saved on this phone belong in Recordings.
     // Days that were simply read/tapped are not recordings and belong in the reading log.
@@ -397,7 +400,7 @@ fun RecitationsScreen(
                                             playingFile = null
                                         } else {
                                             playingFile = audio
-                                            onPlay(audio)
+                                            onPlay(audio) { if (playingFile == audio) playingFile = null }
                                         }
                                     }
                                     .padding(horizontal = 12.dp, vertical = 10.dp),

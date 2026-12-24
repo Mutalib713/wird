@@ -30,7 +30,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.TrackScheduleMode
-import com.mosman.wird.domain.unitsLabel
+import com.mosman.wird.domain.amountLabel
+import com.mosman.wird.domain.daysLabel
 import com.mosman.wird.ui.theme.LocalWirdColors
 
 /**
@@ -153,7 +153,7 @@ fun SwitchTrackSheet(
                                     color = colors.ink,
                                 )
                                 Text(
-                                    text = "Read · Every day\n${unitsLabel(track.dailyUnits)} / day",
+                                    text = "${track.type.label} · ${track.daysLabel()}\n${track.amountLabel()} / day",
                                     fontSize = 13.sp,
                                     lineHeight = 17.sp,
                                     color = colors.ink2,

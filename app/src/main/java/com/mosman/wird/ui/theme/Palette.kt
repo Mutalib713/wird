@@ -231,6 +231,8 @@ data class WirdColors(
     val gold: Color = Color(0xFFC9A24B),
     /** Gold text meeting WCAG contrast. #8E6900 in light, #C9A24B in dark. */
     val goldText: Color = if (isDark) Color(0xFFC9A24B) else Color(0xFF8E6900),
+    /** Buttons that erase something. */
+    val danger: Color = Color(0xFFDC2626),
 ) {
     /** Alias for cardEdge used across UI components for subtle borders and dividers. */
     val hairline: Color get() = cardEdge

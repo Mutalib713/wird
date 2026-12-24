@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,10 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -56,22 +52,22 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import com.mosman.wird.R
 import com.mosman.wird.data.ReadingMode
 import com.mosman.wird.domain.Assignment
+import com.mosman.wird.domain.amountLabel
+import com.mosman.wird.domain.doneTodayLabel
+import com.mosman.wird.domain.estimatedMinutes
+import com.mosman.wird.domain.title
 import com.mosman.wird.domain.ayahRangeIn
 import com.mosman.wird.domain.DayLog
 import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
-import com.mosman.wird.domain.LifeSpace
-import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.TrackScheduleMode
 import com.mosman.wird.domain.TrackType
@@ -122,6 +118,8 @@ import java.time.temporal.ChronoField
 @Composable
 fun HomeScreen(
     assignment: Assignment,
+    /** The ayah a page portion starts at, when that is not the top of the page. */
+    portionStart: Pair<Int, Int>?,
     progress: Progress?,
     doneMethod: Method?,
     recent: List<DayLog>,
@@ -186,11 +184,8 @@ fun HomeScreen(
         )
     }
 
-    val dueTracks = remember(effectiveTracks) { effectiveTracks.filter { it.isDueToday() } }
-    val completedDueTracks = remember(effectiveTracks) {
-        effectiveTracks.filter { it.isDueToday() && it.isCompletedToday() }
-    }
-    val doneTracksCount = completedDueTracks.size
+    val dueTracks = remember(effectiveTracks, today) { effectiveTracks.filter { it.isDueToday(today) } }
+    val doneTracksCount = dueTracks.count { it.isCompletedToday(today) }
     val totalDueTracksCount = dueTracks.size.coerceAtLeast(1)
     val donePct = ((doneTracksCount.toFloat() / totalDueTracksCount) * 100).toInt().coerceIn(0, 100)
 
@@ -222,7 +217,7 @@ fun HomeScreen(
         }
     }
 
-    val isDone = doneMethod != null || activeTrack?.isCompletedToday() == true
+    val isDone = doneMethod != null || activeTrack?.isCompletedToday(today) == true
 
     Box(modifier = modifier.fillMaxSize().background(colors.field)) {
         Column(
@@ -287,18 +282,22 @@ fun HomeScreen(
                         .statusBarsPadding()
                         .padding(start = 20.dp, top = 36.dp, end = 68.dp),
                 ) {
-                    Text(
-                        text = "Assalamu Alaikum,",
-                        fontSize = 15.sp,
-                        color = colors.ink2,
-                    )
-                    Spacer(Modifier.height(2.dp))
+                    // With no name given, the greeting stands alone. It used to call them "Reader".
+                    val name = readerName?.takeIf { it.isNotBlank() }
+                    if (name != null) {
+                        Text(
+                            text = "Assalamu Alaikum,",
+                            fontSize = 15.sp,
+                            color = colors.ink2,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
-                            text = readerName?.takeIf { it.isNotBlank() } ?: "Reader",
+                            text = name ?: "Assalamu Alaikum",
                             style = TextStyle(
                                 fontFamily = FontFamily.Serif,
                                 fontSize = 28.sp,
@@ -472,16 +471,8 @@ fun HomeScreen(
                         Spacer(Modifier.height(10.dp))
 
                         // Portion text
-                        val surahName = assignment.surahs.firstOrNull()?.name ?: "Al-Fātiḥah"
-                        val portionText = if (assignment.verses != null && assignment.verses.isNotEmpty()) {
-                            val firstAyah = assignment.verses.first().second
-                            val lastAyah = assignment.verses.last().second
-                            if (firstAyah == lastAyah) "$surahName $firstAyah" else "$surahName $firstAyah–$lastAyah"
-                        } else {
-                            surahName
-                        }
                         Text(
-                            text = portionText,
+                            text = assignment.title(portionStart),
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = colors.ink,
@@ -506,7 +497,6 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            val pCount = (pEnd - pStart + 1).coerceAtLeast(1)
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
@@ -524,7 +514,7 @@ fun HomeScreen(
                                         modifier = Modifier.size(14.dp),
                                     )
                                     Text(
-                                        text = "$pCount page${if (pCount == 1) "" else "s"}",
+                                        text = assignment.amountLabel(),
                                         fontSize = 12.sp,
                                         color = colors.ink,
                                     )
@@ -547,9 +537,8 @@ fun HomeScreen(
                                         tint = colors.ink2,
                                         modifier = Modifier.size(14.dp),
                                     )
-                                    val estMin = (pCount * 4).coerceAtLeast(3)
                                     Text(
-                                        text = "~ $estMin min",
+                                        text = "~ ${assignment.estimatedMinutes(portionStart)} min",
                                         fontSize = 12.sp,
                                         color = colors.ink,
                                     )
@@ -566,7 +555,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "$doneTracksCount of $totalDueTracksCount track done today",
+                                text = doneTodayLabel(doneTracksCount, dueTracks.size),
                                 fontSize = 12.sp,
                                 color = colors.ink2,
                             )
@@ -641,7 +630,6 @@ fun HomeScreen(
                         }
 
                         Spacer(Modifier.height(14.dp))
-                                    .tourSpot(tourSpots, TourSpot.RECITE)
 
                         // Actions row
                         Row(
@@ -653,6 +641,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .weight(1.3f)
                                     .height(48.dp)
+                                    .tourSpot(tourSpots, TourSpot.RECITE)
                                     .clip(RoundedCornerShape(24.dp))
                                     .background(colors.action)
                                     .clickable { onOpenPage() },
