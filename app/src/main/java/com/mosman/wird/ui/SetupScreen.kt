@@ -176,7 +176,7 @@ fun SetupScreen(
         return
     }
 
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val groundColor = if (isDark) Color(0xFF08100D) else Color(0xFFF7F4EB)
 
     Column(
@@ -406,7 +406,7 @@ private fun Step0AnimatedSplash(
     onComplete: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     val emerald = Color(0xFF8ED676)
 
@@ -589,7 +589,7 @@ private fun Step1WhyWird(
     onNext: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     Column(
@@ -753,7 +753,7 @@ private fun Step2LearningStyle(
     onNext: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     val emerald = Color(0xFF8ED676)
 
@@ -960,7 +960,7 @@ private fun Step3CoreFeatures(
     onNext: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     val emerald = Color(0xFF8ED676)
     val blue = Color(0xFF60A5FA)
@@ -1086,7 +1086,7 @@ private fun Step4Gateway(
     onQuickStart: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Column(
         modifier = Modifier
@@ -1218,7 +1218,7 @@ private fun Step5Name(
     onNext: (String?) -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     var typed by remember { mutableStateOf(initialName ?: "") }
 
     Column(
@@ -1301,7 +1301,7 @@ private fun Step6ReadingGoalAndOrder(
     onNext: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     var isChangingOrder by remember { mutableStateOf(false) }
 
@@ -1594,7 +1594,7 @@ private fun Step7ReadingPosition(
     onNext: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     var searchQuery by remember { mutableStateOf("") }
 
@@ -1751,7 +1751,7 @@ private fun Step8AyahAndTarget(
     onFinish: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     Column(
@@ -2038,7 +2038,7 @@ private fun Step9Blessing(
     onLaunch: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
     val emerald = Color(0xFF8ED676)
     val nameGreeting = readerName?.trim()?.takeIf { it.isNotEmpty() } ?: "dear reader"
@@ -2270,7 +2270,7 @@ private fun SelectionCard(
     onClick: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     Row(
@@ -2360,7 +2360,7 @@ private fun TargetPresetPill(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Box(
         modifier = modifier

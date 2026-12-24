@@ -1087,7 +1087,7 @@ private fun StaggeredEnter(
 @Composable
 private fun Plate(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val cardBg = if (isDark) Color(0xFF111E18) else Color(0xFFFFFFFF)
     val highlight = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.95f)
     val shadow = if (isDark) Color.Black.copy(alpha = 0.6f) else Color(0xFF8C7D6B).copy(alpha = 0.28f)
@@ -1125,7 +1125,7 @@ private fun PortionCard(
     today: LocalDate = LocalDate.now(),
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val context = androidx.compose.ui.platform.LocalContext.current
     val surahs = remember(assignment) { assignment.surahs }
     val surah = surahs.firstOrNull() ?: com.mosman.wird.domain.SurahIndex.on(assignment.startPage).firstOrNull()
@@ -1462,7 +1462,7 @@ private fun ClayStatPill(
     valueColor: Color? = null,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val textColor = valueColor ?: (if (isDark) Color(0xFFE4E9E5) else Color(0xFF17382D))
     Column(
         modifier = modifier
@@ -1509,7 +1509,7 @@ private fun ActionTile(
     onClick: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val bg = when {
         isPrimary -> if (isDark) Color(0xFF1B4537) else Color(0xFF1E3F32)
         else -> if (isDark) Color(0xFF16241E) else Color(0xFFF7F3E8)
@@ -1554,7 +1554,7 @@ private fun ActionTile(
 @Composable
 private fun Medallion(number: Int) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     Box(
         modifier = Modifier
             .size(48.dp)
@@ -1790,7 +1790,7 @@ private fun ThroughTheMushaf(assignment: Assignment) {
 @Composable
 private fun NumbersCard(p: Progress, activeTrack: ReadingTrack? = null) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val streakVal = activeTrack?.currentStreak ?: p.currentStreak
     val totalDaysVal = if (activeTrack != null && activeTrack.totalDaysRead > 0) activeTrack.totalDaysRead else p.totalDaysRead
     val aloudRatio = if (totalDaysVal > 0) {
@@ -1921,7 +1921,7 @@ private fun FlameGlyph(tint: Color, modifier: Modifier = Modifier) {
 @Composable
 private fun ThisWeekCard(recent: List<DayLog>, pageFor: (LocalDate) -> Int?) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val today = LocalDate.now()
     val last7Days = remember { (6 downTo 0).map { today.minusDays(it.toLong()) } }
     val completedDates = remember(recent) { recent.map { it.date }.toSet() }
@@ -2129,7 +2129,7 @@ private fun NextDueTrackBanner(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Box(
         modifier = modifier
@@ -2231,7 +2231,7 @@ private fun EmptyTracksGuideCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Box(
         modifier = modifier

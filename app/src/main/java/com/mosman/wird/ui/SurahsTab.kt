@@ -72,7 +72,7 @@ fun SurahsTab(
     onBack: () -> Unit = {},
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val groundColor = if (isDark) Color(0xFF08100D) else Color(0xFFF7F4EB)
 
     val context = LocalContext.current

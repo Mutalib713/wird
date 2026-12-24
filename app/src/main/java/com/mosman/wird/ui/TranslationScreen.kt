@@ -71,7 +71,7 @@ fun TranslationScreen(
     onBackgroundTap: (() -> Unit)? = null,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val context = LocalContext.current
     val store = remember { Translations(context) }
     val repo = remember { MushafRepository(context) }

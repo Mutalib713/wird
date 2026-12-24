@@ -1386,7 +1386,7 @@ private fun AudioDockIdle(
     isMenuOpen: Boolean = false,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     // Smoothly animate arrow rotation (0° = pointing down, 180° = pointing upwards)
     val arrowRotation by animateFloatAsState(
@@ -1508,7 +1508,7 @@ private fun AudioDockDownloading(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     val progress = if (audio.totalBytes > 0) {
         (audio.bytesDownloaded.toFloat() / audio.totalBytes).coerceIn(0.04f, 1f)
@@ -1614,7 +1614,7 @@ private fun ReciterPopDownMenu(
     onManageOfflineVoices: () -> Unit = {},
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val reciters = listOf(
         DialogOption("Abu Bakr al-Shatri", "Abu Bakr al-Shatri", "Murattal · Hafs an Asim (Default)"),
         DialogOption("Mishary Rashid Alafasy", "Mishary Rashid Alafasy", "Murattal · Melodic & Clear"),
@@ -1757,7 +1757,7 @@ private fun ClayConfirmDialog(
     cancelLabel: String = "Wait for Wi-Fi",
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1857,7 +1857,7 @@ private fun RecordingExitDialog(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Dialog(
         onDismissRequest = onKeepReciting,
@@ -2092,7 +2092,7 @@ private fun TranslationDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val cardBg = if (isDark) Color(0xFF16241E) else Color(0xFFF7F4EB)
 
     // Multi-select state: default to all 3 if empty, otherwise whatever is currently chosen
@@ -2283,7 +2283,7 @@ private fun TranslationCheckboxRow(
     onToggle: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val bg = if (checked) {
         if (isDark) Color(0xFF1F382B) else Color(0xFFE5EFE7)
     } else {

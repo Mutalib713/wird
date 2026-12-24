@@ -81,7 +81,7 @@ fun EditTrackDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     var name by remember { mutableStateOf(track.name) }
     val trimmedName = name.trim()
@@ -1168,7 +1168,7 @@ fun DeleteConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -1274,7 +1274,7 @@ fun TrackPositionPickerDialog(
     val repo = remember { MushafRepository(context) }
     val coroutineScope = rememberCoroutineScope()
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     var currentStep by remember { mutableIntStateOf(1) } // 1: Choose Surah, 2: Choose Ayah
     var selectedSurah by remember { mutableStateOf(SurahIndex.byNumber(initialSurahNumber) ?: SurahIndex.all.first()) }
@@ -1624,7 +1624,7 @@ fun ManageTracksDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     var trackPendingDelete by remember { mutableStateOf<ReadingTrack?>(null) }
 
     Dialog(

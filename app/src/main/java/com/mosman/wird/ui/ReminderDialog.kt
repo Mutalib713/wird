@@ -75,7 +75,7 @@ fun TrackReminderPromptDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -201,7 +201,7 @@ fun AdvancedReminderDialog(
 ) {
     val context = LocalContext.current
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     var currentTrack by remember { mutableStateOf(initialTrack) }
 

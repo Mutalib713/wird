@@ -89,7 +89,7 @@ fun HomeHabitClarityCard(
     onOpenPortion: (() -> Unit)? = null,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     val cardBg = if (isDark) Color(0xFF111E18) else Color(0xFFFFFFFF)
@@ -389,7 +389,7 @@ fun Companion(
         onReply(t)
     }
 
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val containerBg = if (isDark) Color(0xFF111E18) else Color(0xFFFFFFFF)
     val highlight = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.95f)
     val shadow = if (isDark) Color.Black.copy(alpha = 0.6f) else Color(0xFF8C7D6B).copy(alpha = 0.28f)
@@ -1040,7 +1040,7 @@ internal fun UserBubble(text: String, time: String, isDark: Boolean) {
 @Composable
 private fun Shortcut(label: String, onClick: () -> Unit) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     Row(
         modifier = Modifier
             .clayPill(

@@ -204,7 +204,7 @@ private fun DrawnPage(
     }
 
     val surahLabel = remember(lit, page) { surahLabelFor(page, lit) }
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Column(
         modifier = Modifier
@@ -666,7 +666,7 @@ private fun PageProblemCapsule(
     onRetry: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -798,7 +798,7 @@ fun SurahBannerClay(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     Box(

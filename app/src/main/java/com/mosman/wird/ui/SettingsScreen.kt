@@ -212,7 +212,7 @@ fun SettingsScreen(
     }
     val store = remember(context) { WirdStore(context) }
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val groundColor = colors.field
     val liveMushafProgress by com.mosman.wird.mushaf.MushafDownloadService.mushafProgress.collectAsState()
     val liveModelProgress by com.mosman.wird.mushaf.MushafDownloadService.modelProgress.collectAsState()
@@ -2313,7 +2313,7 @@ fun SliderSubBox(
     content: @Composable () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -2337,7 +2337,7 @@ fun <T> ClayOptionDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     var currentChoice by remember(selected) { mutableStateOf(selected) }
 
     Dialog(
@@ -2518,7 +2518,7 @@ private fun DailyTargetDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val gold = Color(0xFFC9A24B)
 
     var stage by remember { mutableStateOf(DailyTargetStage.SELECTION) }
@@ -3073,7 +3073,7 @@ private fun WeeklyScheduleDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val initialActive = remember(plan) {
         val active = DayOfWeek.entries.filter { plan.unitsOn(it) == plan.defaultUnits }.toSet()
         if (active.isEmpty()) DayOfWeek.entries.toSet() else active
@@ -3315,7 +3315,7 @@ private fun AboutWirdDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Dialog(
         onDismissRequest = onDismiss,

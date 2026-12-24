@@ -189,7 +189,7 @@ private fun NotYet(
     onDownloadPrompt: () -> Unit = {},
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     Box(
         modifier = Modifier
@@ -488,7 +488,7 @@ private fun AlreadyDone(
     onRequestModelDialog: () -> Unit = {},
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val emerald = if (isDark) Color(0xFF1E382D) else Color(0xFFE8F3EE)
     val emeraldText = if (isDark) Color(0xFF8ED676) else Color(0xFF245847)
 

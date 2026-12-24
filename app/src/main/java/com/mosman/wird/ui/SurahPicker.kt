@@ -189,7 +189,7 @@ fun SurahJumpSheet(onDismiss: () -> Unit, onPick: (Surah) -> Unit) {
 @Composable
 private fun JuzBand(juz: Juz) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val bandBg = if (isDark) Color(0xFF0F1D17) else Color(0xFFEBE6D8)
     val bandText = if (isDark) Color(0xFF92AA9E) else Color(0xFF384F45)
 
@@ -229,7 +229,7 @@ internal fun SurahRow(
     showTranslatedName: Boolean = true,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val bg = if (isDark) Color(0xFF13201A) else Color(0xFFFFFFFF)
     val highlight = Color.White.copy(alpha = if (isDark) 0.15f else 0.95f)
     val shadow = if (isDark) Color.Black.copy(alpha = 0.55f) else Color(0xFF8C7D6B).copy(alpha = 0.22f)
@@ -359,7 +359,7 @@ fun wirdFieldColors(): TextFieldColors {
 @Composable
 private fun StillInside(juz: Juz, onOpenPage: ((Int) -> Unit)?) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val ongoing = SurahIndex.on(juz.firstPage).lastOrNull()
     val bg = if (isDark) Color(0xFF0E1814) else Color(0xFFF8F5EE)
 

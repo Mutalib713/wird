@@ -51,7 +51,7 @@ fun FloatingIslandDock(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
 
     val dockBackground = if (isDark) Color(0xFF101B16).copy(alpha = 0.94f) else Color(0xFFF7F4EC).copy(alpha = 0.96f)
     val dockHighlight = if (isDark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.85f)

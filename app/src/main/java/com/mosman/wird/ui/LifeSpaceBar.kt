@@ -61,7 +61,7 @@ fun TrackPickerDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val cardBg = if (isDark) Color(0xFF16251E) else Color(0xFFFBF8F1)
 
     Dialog(onDismissRequest = onDismiss) {

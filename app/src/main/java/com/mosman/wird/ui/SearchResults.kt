@@ -133,7 +133,7 @@ private class Found(val matches: List<QuranSearch.Match>, val hits: List<QuranSe
 @Composable
 private fun SectionLabel(text: String) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     Text(
         text = text.uppercase(),
         color = if (isDark) Color(0xFF8FA597) else Color(0xFF4B5551),
@@ -157,7 +157,7 @@ private fun Note(text: String) {
 @Composable
 private fun HitRow(hit: QuranSearch.Hit, onOpen: () -> Unit) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     val surah = SurahIndex.byNumber(hit.key.first)
     val page = VerseIndex.pageOf(hit.key)
     val where = "${surah?.name ?: "Sūrah ${hit.key.first}"} ${hit.key.first}:${hit.key.second} · page $page"
@@ -234,7 +234,7 @@ private fun snippet(hit: QuranSearch.Hit, mark: SpanStyle): AnnotatedString {
 @Composable
 private fun ShowMore(remaining: Int, onClick: () -> Unit) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+    val isDark = colors.isDark
     Row(
         modifier = Modifier
             .fillMaxWidth()
