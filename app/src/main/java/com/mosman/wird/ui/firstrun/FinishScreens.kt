@@ -50,7 +50,7 @@ internal fun MicrophoneScreen(onAllow: () -> Unit, onLater: () -> Unit) = FirstR
         "Recite & Review records you reciting today's portion and checks it on this phone. To do that, it needs the microphone.",
         align = TextAlign.Center,
     )
-    NoteRow(WirdIcons.Shield, "The recording never leaves your phone.", Modifier.padding(top = 24.dp))
+    NoteRow(WirdIcons.Shield, "The recording never leaves your phone.", top = 24.dp)
     // True and worth knowing before the data is spent: the check runs on a model the app doesn't ship with.
     NoteRow(WirdIcons.Download, "Checking needs a one-time 42 MB download. Wird asks before it starts.")
     NoteRow(WirdIcons.Check, "Mark Done works without it. You can allow it later, the first time you tap Recite & Review.")

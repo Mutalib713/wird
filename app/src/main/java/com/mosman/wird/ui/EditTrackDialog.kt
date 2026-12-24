@@ -77,7 +77,7 @@ fun EditTrackDialog(
     var activeDays by remember { mutableStateOf(track.activeDays.ifEmpty { DayOfWeek.entries.toSet() }) }
     var startPage by remember { mutableIntStateOf(track.pageNumber) }
     var startSurahNumber by remember {
-        mutableStateOf(track.startVerseSurah ?: SurahIndex.on(track.pageNumber).firstOrNull()?.number ?: 1)
+        mutableIntStateOf(track.startVerseSurah ?: SurahIndex.on(track.pageNumber).firstOrNull()?.number ?: 1)
     }
     var startAyahNumber by remember { mutableIntStateOf(track.startVerseAyah ?: 1) }
     var dailyUnits by remember { mutableIntStateOf(track.dailyUnits) }

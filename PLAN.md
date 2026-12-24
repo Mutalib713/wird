@@ -804,7 +804,8 @@ question is not *which engine* but *whether the companion earns one at all* — 
   approved it on his Pixel.
   *Status, 24 December 2026:* the four tabs and the redrawn main screens are on `main`, and the tour points
   at the new Home. The six-step tour and the first-time screens were built the same day (PROFILE § 5bl).
-  Still to do: his check on the Pixel.
+  Still to do: his check on the Pixel, and his answer on where the app and the mocks differ
+  (docs/QUESTIONS-FOR-MUTALIB.md).
 
 ## Milestone 5 — The verdict
 

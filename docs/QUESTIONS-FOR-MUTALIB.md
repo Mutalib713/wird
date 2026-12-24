@@ -26,6 +26,17 @@ server runs on Vercel.
   the *sūrah*, because starting at page 442 read 73% on day one (PROFILE § 5au). The new look's card shows
   the whole Qur'an again. Go back to the sūrah, or keep it as the new look has it?
 
+- **The look: his mocks or the app?** On 24 December he said the app doesn't match his mocks. Compared with
+  `design-source/new-look/proto-shots/` (7 and 8 October), the layouts match but these don't:
+  - Home: another header picture, a streak with a flame instead of "5 days read", one chip instead of two.
+  - The tab bar floats over the page; in the mock it is fixed to the bottom.
+  - Companion suggests questions it can't answer yet; the mock lists what works offline.
+  - Settings has more on it than the mock, and its boxes (daily amount, track editor, verse picker, reminders)
+    still have the look from before October.
+  The floating bar and the flame came in later, on 7 and 9 October. Which wins, and is there a newer mock?
+- **Home's two header pictures have no known source.** They replaced the Ghana National Mosque photos on 7
+  October (`e4ce8f3`), but the About page and CREDITS.md still name the old photographers for them.
+
 ## Only a real phone can answer
 
 - **The fixes of 24 December** (docs/CODE-REVIEW-2026-10-07.md, "Where it stands"). They work on the

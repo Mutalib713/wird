@@ -122,8 +122,8 @@ private enum class PageSource { HOME, SURAHS, BOOKMARKS }
 
 class MainActivity : ComponentActivity() {
     /**
-     * A track shown instead of the one the schedule would pick: the one whose reminder was tapped,
-     * or the one just finished on the reading page. Cleared when another is chosen and at midnight.
+     * A track shown instead of the one the schedule would pick: the one whose reminder was tapped, the one
+     * opened on the Wird tab, or the one just finished. Cleared when another is chosen and at midnight.
      */
     private var shownTrackId by mutableStateOf<String?>(null)
 
@@ -228,9 +228,30 @@ class MainActivity : ComponentActivity() {
                 nudgeWidget()
             }
 
+            /**
+             * Home goes on to the next track due, once the one shown is finished.
+             *
+             * With none left it stays. It used to fall back to the first track, whose card looks just as
+             * finished, so Undo took back that track's day and not the one just read.
+             */
+            fun showNextDue() {
+                shownTrackId = activeTrack.id.takeIf { store.activeTrack(today).isCompletedToday(today) }
+                refresh()
+            }
+
             fun selectTrack(id: String) {
                 shownTrackId = null
                 store.setActiveTrack(id)
+                refresh()
+            }
+
+            /**
+             * Opens a track to look at it, on the Wird tab. The schedule keeps choosing, as after a tapped reminder:
+             * this used to turn automatic off for good, so a Friday track stopped coming up on Fridays.
+             */
+            fun openTrack(id: String) {
+                if (trackScheduleMode == TrackScheduleMode.MANUAL) return selectTrack(id)
+                shownTrackId = id
                 refresh()
             }
 
@@ -509,10 +530,7 @@ class MainActivity : ComponentActivity() {
                     PageSource.HOME -> Unit
                 }
                 // A finished track was held on the page. Now the schedule picks the next one.
-                if (activeTrack.isCompletedToday(today)) {
-                    shownTrackId = null
-                    refresh()
-                }
+                if (activeTrack.isCompletedToday(today)) showNextDue()
             }
             BackHandler(enabled = !onChat && screen == Screen.TODAY && onPage) { leavePage() }
             BackHandler(enabled = !onChat && screen == Screen.TODAY && !onPage && tab != WirdTab.HOME) {
@@ -1015,9 +1033,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenBookmarks = { openBookmarks(onSavedAyahs = false) },
                                 onMarkRead = {
                                     trackDay.finish(activeTrack, assignment, today, Method.TAPPED, null, startVerse)
-                                    // A track a reminder brought forward is finished with now.
-                                    shownTrackId = null
-                                    refresh()
+                                    showNextDue()
                                     askForReminderPermissionsIfDue()
                                 },
                                 onUndoMarkRead = {
@@ -1116,9 +1132,7 @@ class MainActivity : ComponentActivity() {
                                         progress = progress,
                                         logs = logs,
                                         initialSegment = wirdSegment,
-                                        onSelectTrack = { track ->
-                                            selectTrack(track.id)
-                                        },
+                                        onSelectTrack = { track -> openTrack(track.id) },
                                         onCreateTrack = {
                                             settingsInitialDialog = SettingsDialog.EDIT_TRACK
                                             screen = Screen.SETTINGS

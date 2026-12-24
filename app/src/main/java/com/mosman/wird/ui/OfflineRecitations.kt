@@ -26,6 +26,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +48,7 @@ import com.mosman.wird.audio.SavedSurah
 import com.mosman.wird.audio.SurahDownload
 import com.mosman.wird.audio.SurahJob
 import com.mosman.wird.audio.costsData
+import com.mosman.wird.audio.freeBytes
 import com.mosman.wird.audio.voiceFolder
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Surah
@@ -79,10 +81,10 @@ internal class OfflineRecitations(
 
     var onPhone by mutableStateOf<Map<Int, SavedSurah>>(emptyMap())
         private set
-    var bytesInOtherVoices by mutableStateOf(0L)
+    var bytesInOtherVoices by mutableLongStateOf(0L)
         private set
     private var pagesHere by mutableStateOf<Set<Int>>(emptySet())
-    var freeBytes by mutableStateOf(0L)
+    var freeBytes by mutableLongStateOf(0L)
         private set
     private var question by mutableStateOf<OfflineQuestion?>(null)
     private var deletions by mutableIntStateOf(0)
@@ -174,7 +176,7 @@ internal class OfflineRecitations(
             onPhone = withContext(Dispatchers.IO) { saved.overview(reciter) }
             bytesInOtherVoices = withContext(Dispatchers.IO) { (saved.bytesByVoice() - voiceFolder(reciter)).values.sum() }
             pagesHere = withContext(Dispatchers.IO) { (1..Mushaf.PAGES).filterTo(mutableSetOf(), mushaf::isCached) }
-            freeBytes = withContext(Dispatchers.IO) { context.filesDir.usableSpace }
+            freeBytes = withContext(Dispatchers.IO) { freeBytes(context) }
         }
     }
 }

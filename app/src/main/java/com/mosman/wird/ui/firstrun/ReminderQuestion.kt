@@ -5,14 +5,12 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +60,7 @@ private fun PrayerChoices(answers: FirstTrack, onAnswer: (FirstTrack) -> Unit) =
             }
         }
     }
-    OverLine("How long after", Modifier.padding(top = 14.dp, bottom = 8.dp))
+    OverLine("How long after", top = 14.dp, bottom = 8.dp)
     ChipRow {
         listOf(10, 20, 30, 60).forEach { minutes ->
             PickChip("$minutes min", answers.minutesAfter == minutes) { onAnswer(answers.copy(minutesAfter = minutes)) }
@@ -85,7 +83,7 @@ private fun TimeChoices(answers: FirstTrack, onAnswer: (FirstTrack) -> Unit) = U
             DateFormat.is24HourFormat(context),
         ).show()
     })
-    OverLine("If you haven't read yet", Modifier.padding(top = 14.dp, bottom = 8.dp))
+    OverLine("If you haven't read yet", top = 14.dp, bottom = 8.dp)
     ChipRow {
         REPEATS.forEach { (minutes, label) ->
             PickChip(label, !typing && answers.repeat == minutes) {

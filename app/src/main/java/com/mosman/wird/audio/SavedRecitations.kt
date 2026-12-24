@@ -1,5 +1,6 @@
 package com.mosman.wird.audio
 
+import android.annotation.SuppressLint
 import android.content.Context
 import java.io.File
 import java.util.Locale
@@ -73,3 +74,12 @@ fun voiceFolder(reciter: String): String = reciter.lowercase().replace("[^a-z0-9
  * ⚠ Without [Locale.ROOT], a phone set to Arabic writes the digits as ٠٠٢٠٠٥ and the file doesn't exist.
  */
 fun ayahFileName(surah: Int, ayah: Int): String = "%03d%03d.mp3".format(Locale.ROOT, surah, ayah)
+
+/**
+ * What is empty on the phone right now.
+ *
+ * ⚠ Lint prefers Android's "allocatable" figure, which adds other apps' caches. Android only clears those for
+ * an app that reserves the space first, so it would promise room that isn't there while a sūrah is saved.
+ */
+@SuppressLint("UsableSpace")
+fun freeBytes(context: Context): Long = context.filesDir.usableSpace

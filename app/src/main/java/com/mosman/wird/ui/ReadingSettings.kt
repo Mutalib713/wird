@@ -69,6 +69,8 @@ internal fun ReadingSettings(
     onOpenScreen: (SettingsSubScreen) -> Unit,
     onAyahTextSizeChange: (Int) -> Unit,
 ) {
+    // All of one sūrah every time leaves no amount, order or weekly schedule to set. The track editor turns it off.
+    val repeats = activeTrack.repeatSurah != null
     var ayahBeforeTrans by remember { mutableStateOf(store.ayahBeforeTranslation) }
     var customAyahTextSizeEnabled by remember { mutableStateOf(store.customAyahTextSizeEnabled) }
 
@@ -123,10 +125,10 @@ internal fun ReadingSettings(
                 ClaySettingRow(
                     title = "Daily reading target",
                     subtitle = when {
-                        activeTrack.repeatSurah != null -> activeTrack.amountLabel()
+                        repeats -> activeTrack.amountLabel()
                         else -> activeTrack.customTargetVerses?.let { "$it verses a day" } ?: amountLabel(plan.defaultUnits)
                     },
-                    onClick = { onOpenDialog(SettingsDialog.DAILY_TARGET) },
+                    onClick = if (repeats) null else ({ onOpenDialog(SettingsDialog.DAILY_TARGET) }),
                 )
 
                 ClaySettingRow(
@@ -135,8 +137,7 @@ internal fun ReadingSettings(
                     onClick = { onOpenDialog(SettingsDialog.READING_METHOD) },
                 )
 
-                // A track that repeats a sūrah reads all of it every time, so neither of these would change anything.
-                if (activeTrack.repeatSurah == null) {
+                if (!repeats) {
                     ClaySettingRow(
                         title = "Reading order",
                         subtitle = directionLabel(direction),

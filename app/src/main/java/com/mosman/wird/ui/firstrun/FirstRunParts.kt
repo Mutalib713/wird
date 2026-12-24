@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,10 +63,10 @@ internal fun SmallText(text: String, modifier: Modifier = Modifier, align: TextA
 
 /** The small capitals over a group of things. */
 @Composable
-internal fun OverLine(text: String, modifier: Modifier = Modifier.padding(top = 24.dp, bottom = 10.dp)) {
+internal fun OverLine(text: String, top: Dp = 24.dp, bottom: Dp = 10.dp) {
     Text(
         text = text.uppercase(),
-        modifier = modifier,
+        modifier = Modifier.padding(top = top, bottom = bottom),
         color = LocalWirdColors.current.ink2,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
@@ -99,9 +100,9 @@ internal fun ExampleCard(icon: ImageVector, title: String, detail: String) {
 
 /** A remark with a small icon in front. */
 @Composable
-internal fun NoteRow(icon: ImageVector, text: String, modifier: Modifier = Modifier.padding(top = 14.dp)) {
+internal fun NoteRow(icon: ImageVector, text: String, top: Dp = 14.dp) {
     val colors = LocalWirdColors.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.padding(top = top).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(icon, contentDescription = null, tint = colors.icon, modifier = Modifier.padding(top = 1.dp).size(18.dp))
         Text(text, color = colors.ink2, fontSize = 14.sp, lineHeight = 20.sp)
     }

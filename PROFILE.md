@@ -3041,3 +3041,7 @@ branch; then the tour, the first-time screens and Gemini.
   Qur'an. Finishing a day doesn't move it. "Two pages a day" in the Companion leaves it alone until he says
   "switch", as with a track that counts verses. The first-time questions don't offer it: they make one
   everyday track.
+- **After the last track of the day, Home stays on the one just finished.** It used to go back to the first
+  track, whose card looks just as finished, so Undo took back the wrong track's day.
+- **Opening a track on the Wird tab doesn't switch automatic choice off,** the same rule as a tapped reminder.
+  Choosing one in the Switch track sheet still does.

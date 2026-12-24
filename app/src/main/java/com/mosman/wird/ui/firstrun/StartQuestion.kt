@@ -80,7 +80,7 @@ internal fun StartQuestion(asking: Asking) {
                 Text("of ${SurahIndex.byNumber(answers.surah)?.verses}", color = LocalWirdColors.current.ink2, fontSize = 15.sp)
             }
         }
-        OverLine("Quick picks", Modifier.padding(top = 20.dp, bottom = 10.dp))
+        OverLine("Quick picks", top = 20.dp)
         QuickPicks(chosen = answers.surah.takeIf { answers.startBy == StartBy.SURAH }) { chooseSurah(it, StartBy.SURAH) }
         answers.startPage?.let { StartResult(it, answers.startLabel()) }
     }
