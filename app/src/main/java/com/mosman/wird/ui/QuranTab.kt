@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
+import com.mosman.wird.data.SearchTexts
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Surah
 import com.mosman.wird.domain.SurahIndex
@@ -778,6 +781,10 @@ private fun QuranSearchScreen(
 ) {
     val colors = LocalWirdColors.current
     var query by remember { mutableStateOf("") }
+
+    // Reading the verses for word search takes a moment; it happens while the reader types.
+    val context = LocalContext.current
+    LaunchedEffect(Unit) { SearchTexts.prepare(context) }
 
     BackHandler(onBack = onBack)
 

@@ -55,7 +55,7 @@ private const val BATCH = 50
  * holds the words, in Arabic, English, Hausa or transliteration (PLAN task 26).
  *
  * The verse search waits a moment after each key so it runs once per pause, not once per letter.
- * The index it searches starts building when the search box opens (`SurahsTab`).
+ * The index it searches starts building when the search box opens (`QuranTab`).
  */
 @Composable
 fun SearchResults(
