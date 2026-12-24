@@ -14,10 +14,9 @@ import com.mosman.wird.audio.costsData
 import com.mosman.wird.audio.listenPress
 import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.JuzIndex
-import com.mosman.wird.domain.SurahIndex
+import com.mosman.wird.domain.Mushaf
+import com.mosman.wird.domain.VerseIndex
 import com.mosman.wird.domain.buildListenQueue
-import com.mosman.wird.mushaf.MushafPage
-import com.mosman.wird.mushaf.MushafRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -132,7 +131,7 @@ internal class PageListening(
         startAt: String? = null,
         range: List<String>? = null,
         times: Int = 1,
-        versesToHear: suspend () -> List<String>,
+        versesToHear: () -> List<String>,
     ) {
         when (listenPress(audio, loaded, startAt, range)) {
             ListenPress.NOTHING -> return
@@ -216,32 +215,28 @@ internal class PageListening(
 /**
  * The ayahs the plain play button covers, from the reader's download setting.
  *
- * On a page outside today's portion it is the page being looked at, not today's reading. [litFor]
- * picks today's ayahs out of a page.
+ * On a page outside today's portion it is the page being looked at, not today's reading. [portion] is
+ * today's ayahs.
+ *
+ * ⚠ From the list of verses the app carries, not from the page's drawing. The drawing is fetched the
+ * first time a page opens, so a sūrah saved for listening offline couldn't play until its page had
+ * been opened with internet.
  */
-internal suspend fun versesToHear(
-    pages: MushafRepository,
-    amount: String,
-    page: Int,
-    todaysPages: List<Int>,
-    litFor: (MushafPage) -> Set<String>,
-): List<String> {
-    suspend fun allOn(p: Int) = pages.layoutOnly(p)?.glyphs?.map { it.verseKey }?.distinct().orEmpty()
-    suspend fun todaysOn(p: Int) = pages.layoutOnly(p)?.let { litFor(it).toList() }
+internal fun versesToHear(amount: String, page: Int, todaysPages: List<Int>, portion: Set<String>): List<String> {
+    fun allOn(p: Int) = VerseIndex.versesOn(p).map { (surah, ayah) -> "$surah:$ayah" }
+    fun todaysOn(p: Int) = allOn(p).filter { it in portion }
     val isToday = page in todaysPages
     return when (amount) {
-        "Page" -> (if (isToday) todaysOn(page) else null) ?: allOn(page)
+        "Page" -> if (isToday) todaysOn(page) else allOn(page)
         "Surah" -> {
-            val number = allOn(page).firstOrNull()?.substringBefore(':')?.toIntOrNull()
-                ?: SurahIndex.on(page).firstOrNull()?.number ?: 1
-            SurahIndex.byNumber(number)?.let { surah -> (1..surah.verses).map { "$number:$it" } } ?: allOn(page)
+            val surah = VerseIndex.versesOn(page).first().first
+            (1..VerseIndex.versesIn(surah)).map { "$surah:$it" }
         }
         "Juz" -> {
-            val number = pages.layoutOnly(page)?.juz ?: JuzIndex.of(page).number
-            val first = JuzIndex.all.firstOrNull { it.number == number }?.firstPage ?: page
-            val next = JuzIndex.all.getOrNull(number)?.firstPage ?: 605
-            (first until next).flatMap { allOn(it) }.distinct()
+            val juz = JuzIndex.of(page)
+            val next = JuzIndex.all.getOrNull(juz.number)?.firstPage ?: (Mushaf.PAGES + 1)
+            (juz.firstPage until next).flatMap(::allOn)
         }
-        else -> if (isToday) todaysPages.flatMap { todaysOn(it).orEmpty() }.distinct() else allOn(page)
+        else -> if (isToday) todaysPages.flatMap(::todaysOn) else allOn(page)
     }
 }

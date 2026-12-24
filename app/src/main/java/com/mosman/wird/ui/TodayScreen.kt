@@ -46,6 +46,7 @@ import com.mosman.wird.domain.judgeRecitation
 import com.mosman.wird.domain.Surah
 import com.mosman.wird.domain.versesOn
 import com.mosman.wird.domain.pages
+import com.mosman.wird.domain.portionKeys
 import com.mosman.wird.mushaf.MushafRepository
 import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.Scale
@@ -287,7 +288,7 @@ fun TodayScreen(
     DisposableEffect(Unit) { onDispose { listening.release() } }
 
     fun listen(startAt: String? = null) = listening.listen(audioQuality, startAt) {
-        versesToHear(MushafRepository(context), store.downloadAmount, current, todaysPages, litFor)
+        versesToHear(store.downloadAmount, current, todaysPages, assignment.portionKeys(startVerse).toSet())
     }
 
     // "Play it" in the chat. It only opened this page before, and nothing played.
