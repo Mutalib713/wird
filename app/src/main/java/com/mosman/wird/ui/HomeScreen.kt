@@ -64,7 +64,6 @@ import com.mosman.wird.domain.TrackType
 import com.mosman.wird.domain.plan
 import com.mosman.wird.domain.unitsLabel
 import com.mosman.wird.domain.Progress
-import com.mosman.wird.domain.Turn
 import com.mosman.wird.domain.surahs
 import com.mosman.wird.domain.pages
 import com.mosman.wird.ui.theme.LocalWirdColors
@@ -115,22 +114,13 @@ fun HomeScreen(
     recent: List<DayLog>,
     onOpenPage: () -> Unit,
     modifier: Modifier = Modifier,
-    turns: List<Turn> = emptyList(),
-    onSaid: (String) -> Unit = {},
-    onOpenChat: () -> Unit = {},
-    positionLabel: String = "",
     readerName: String? = null,
-    pageFor: (LocalDate) -> Int? = { null },
     onMarkRead: () -> Unit = {},
     onUndoMarkRead: (() -> Unit)? = null,
     onNavigateTab: (WirdTab) -> Unit = {},
     onOpenSurahs: () -> Unit = {},
     onOpenProgress: () -> Unit = { onNavigateTab(WirdTab.WIRD) },
-    mode: ReadingMode = ReadingMode.READING,
-    onOpenInQuran: (() -> Unit)? = null,
     onOpenBookmarks: () -> Unit = {},
-    onMenu: (() -> Unit)? = null,
-    menu: @Composable () -> Unit = {},
     activeTrack: ReadingTrack? = null,
     allTracks: List<ReadingTrack> = emptyList(),
     scheduleMode: TrackScheduleMode = TrackScheduleMode.AUTOMATIC,

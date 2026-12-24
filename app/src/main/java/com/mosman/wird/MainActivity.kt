@@ -22,6 +22,7 @@ import com.mosman.wird.audio.WhisperNative
 import com.mosman.wird.data.DayLogStore
 import com.mosman.wird.data.ReadingMode
 import com.mosman.wird.data.Where
+import com.mosman.wird.data.TrackDay
 import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.CompanionAction
 import com.mosman.wird.domain.CompanionBrain
@@ -46,27 +47,18 @@ import com.mosman.wird.domain.TrackScheduleMode
 import com.mosman.wird.nudge.Armed
 import com.mosman.wird.nudge.Nudge
 import com.mosman.wird.nudge.NudgeScheduler
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import com.mosman.wird.data.ThemeMode
 import com.mosman.wird.data.ArabicText
 import com.mosman.wird.data.TafsirRepository
-import com.mosman.wird.data.TranslationSource
 import com.mosman.wird.data.Translations
 import com.mosman.wird.domain.PageVerses
-import com.mosman.wird.ui.theme.LocalWirdColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
-import com.mosman.wird.ui.BookmarkGlyph
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.mosman.wird.audio.Recitation
 import com.mosman.wird.data.BookmarkStore
@@ -75,14 +67,13 @@ import com.mosman.wird.data.DataOnDevice
 import com.mosman.wird.data.Export
 import com.mosman.wird.domain.Commitment
 import com.mosman.wird.domain.Speaker
-import com.mosman.wird.domain.SurahIndex
 import com.mosman.wird.domain.withPlanChanges
 import com.mosman.wird.domain.verseTarget
 import com.mosman.wird.ui.BookmarksScreen
 import com.mosman.wird.ui.ChatScreen
 import com.mosman.wird.ui.HomeScreen
+import com.mosman.wird.ui.explainVerseFor
 import com.mosman.wird.ui.CheckState
-import com.mosman.wird.ui.OpenElsewhere
 import com.mosman.wird.ui.RecitationsScreen
 import com.mosman.wird.ui.SettingsScreen
 import com.mosman.wird.ui.SettingsDialog
@@ -147,6 +138,7 @@ class MainActivity : ComponentActivity() {
         Nudge.createChannel(this)
         val store = WirdStore(this)
         val days = DayLogStore(this)
+        val trackDay = TrackDay(store, days)
         val bookmarks = BookmarkStore(filesDir)
 
         // Only on a fresh start: when Android rebuilds the screen it hands back the same old intent,
@@ -361,7 +353,6 @@ class MainActivity : ComponentActivity() {
             /** The chat, opened from Home's companion card. */
             var onChat by remember { mutableStateOf(false) }
             /** Home's overflow. Settings used to be a quarter of the tab bar; now it lives here. */
-            var menuOpen by remember { mutableStateOf(false) }
             var armed by remember { mutableStateOf<Armed?>(null) }
             var tab by remember { mutableStateOf(WirdTab.HOME) }
             var quranSubView by remember { mutableStateOf(QuranSubView.MAIN) }
@@ -940,18 +931,7 @@ class MainActivity : ComponentActivity() {
                                 // Pinned now: finishing may make another track the active one.
                                 val doneTrack = activeTrack
                                 val doneAssignment = assignment
-                                val firstVerseToSave = doneAssignment.verses?.first() ?: startVerse
-                                days.markDone(
-                                    date = today,
-                                    method = method,
-                                    audio = file,
-                                    startUnit = doneAssignment.startUnit,
-                                    units = doneAssignment.units,
-                                    trackId = doneTrack.id,
-                                    trackName = doneTrack.name,
-                                    firstVerse = firstVerseToSave,
-                                    verseCount = doneAssignment.verses?.size,
-                                )
+                                trackDay.finish(doneTrack, doneAssignment, today, method, file, startVerse)
 
                                 // ---- listen back, if this phone can. PLAN task 14 ----
                                 //
@@ -977,28 +957,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
 
-                                // **The position moves here and nowhere else.** Opening the
-                                // app, swiping, or browsing must never advance it — only
-                                // finishing does. That is the whole reason the portion is
-                                // stable within a day.
-                                // The streak and total are not counted here: they are read from
-                                // the log, which now has today's row. See TrackRecord.kt.
                                 // The page keeps the finished track, and its check, until it closes.
                                 shownTrackId = doneTrack.id
-                                store.advanceTrack(doneTrack.id, doneAssignment.nextStartUnit, doneAssignment.nextVerse)
                                 refresh()
                             },
                             onUndo = {
-                                // **Only this track's day.** Read the start verse from the day row
-                                // before clearing it so an undone page portion does not forget its start ayah (B5).
-                                val savedFirstVerse = days.firstVerseFor(today, activeTrack.id)
-                                days.clear(today, activeTrack.id)
-                                val restoreVerse = assignment.verses?.first() ?: savedFirstVerse
-                                if (assignment.verses != null && restoreVerse != null) {
-                                    store.rewindTrackToVerse(activeTrack.id, restoreVerse)
-                                } else {
-                                    store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
-                                }
+                                trackDay.undo(activeTrack, assignment, today)
                                 refresh()
                             },
                             isWirdSession = isWirdSession,
@@ -1021,74 +985,16 @@ class MainActivity : ComponentActivity() {
                                     pageSource = PageSource.HOME
                                     openPage = null
                                 },
-                                positionLabel = positionLabelFor(
-                                    startVerse = activeTrack.startVerseSurah?.let { s ->
-                                        activeTrack.startVerseAyah?.let { a -> s to a }
-                                    } ?: startVerse,
-                                    page = Mushaf.pageOf(activeTrack.positionUnit),
-                                ),
                                 readerName = readerName,
-                                mode = readingMode,
                                 onOpenBookmarks = { openBookmarks(onSavedAyahs = false) },
-                                onMenu = { menuOpen = true },
-                                menu = {
-                                    if (menuOpen) {
-                                        val darkNow = isDark(theme)
-                                        HomeMenu(
-                                            dark = darkNow,
-                                            onNightMode = {
-                                                store.themeMode =
-                                                    if (darkNow) ThemeMode.LIGHT else ThemeMode.DARK
-                                                theme = store.themeMode
-                                                menuOpen = false
-                                            },
-                                            onBookmarks = {
-                                                menuOpen = false
-                                                openBookmarks(onSavedAyahs = false)
-                                            },
-                                            onSettings = { menuOpen = false; screen = Screen.SETTINGS },
-                                            onDismiss = { menuOpen = false },
-                                        )
-                                    }
-                                },
-                                onOpenInQuran = run {
-                                    val key = startVerse?.let { "${it.first}:${it.second}" }
-                                        ?: assignment.surahs.firstOrNull()?.let { "${it.number}:1" }
-                                    val intent = key?.let {
-                                        OpenElsewhere.intentFor(this@MainActivity, it)
-                                    }
-                                    intent?.let { { startActivity(it) } }
-                                },
-                                pageFor = { date -> days.coveredOn(date, activeTrack.id)?.first?.let(Mushaf::pageOf) },
                                 onMarkRead = {
-                                    val doneTrack = activeTrack
-                                    val doneAssignment = assignment
-                                    val firstVerseToSave = doneAssignment.verses?.first() ?: startVerse
-                                    days.markDone(
-                                        date = today,
-                                        method = Method.TAPPED,
-                                        audio = null,
-                                        startUnit = doneAssignment.startUnit,
-                                        units = doneAssignment.units,
-                                        trackId = doneTrack.id,
-                                        trackName = doneTrack.name,
-                                        firstVerse = firstVerseToSave,
-                                        verseCount = doneAssignment.verses?.size,
-                                    )
-                                    store.advanceTrack(doneTrack.id, doneAssignment.nextStartUnit, doneAssignment.nextVerse)
+                                    trackDay.finish(activeTrack, assignment, today, Method.TAPPED, null, startVerse)
                                     // A track a reminder brought forward is finished with now.
                                     shownTrackId = null
                                     refresh()
                                 },
                                 onUndoMarkRead = {
-                                    val savedFirstVerse = days.firstVerseFor(today, activeTrack.id)
-                                    days.clear(today, activeTrack.id)
-                                    val restoreVerse = assignment.verses?.first() ?: savedFirstVerse
-                                    if (assignment.verses != null && restoreVerse != null) {
-                                        store.rewindTrackToVerse(activeTrack.id, restoreVerse)
-                                    } else {
-                                        store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
-                                    }
+                                    trackDay.undo(activeTrack, assignment, today)
                                     refresh()
                                 },
                                 onNavigateTab = { t -> tab = t },
@@ -1100,9 +1006,6 @@ class MainActivity : ComponentActivity() {
                                     wirdSegment = WirdSegment.PROGRESS
                                     tab = WirdTab.WIRD
                                 },
-                                turns = turns,
-                                onSaid = { said(it) },
-                                onOpenChat = { onChat = true },
                                 activeTrack = activeTrack,
                                 allTracks = allTracks,
                                 scheduleMode = trackScheduleMode,
@@ -1436,119 +1339,4 @@ private fun isDark(mode: ThemeMode): Boolean = when (mode) {
     ThemeMode.LIGHT -> false
     ThemeMode.DARK -> true
     ThemeMode.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
-}
-
-/**
- * Home's overflow menu.
- *
- * **This is where the More tab went.** PROFILE.md § 5t — Settings was never a destination
- * you visit alongside your wird; it is a drawer you open, change one thing in, and leave.
- * It was spending a quarter of the navigation bar.
- *
- * Two items, both real and both wired to state that already existed. Modelled on the
- * reference Mutalib sent: Quran for Android's overflow carries a night-mode *checkbox*,
- * toggled where you are rather than buried three taps into settings.
- */
-@Composable
-private fun HomeMenu(
-    dark: Boolean,
-    onNightMode: () -> Unit,
-    onBookmarks: () -> Unit,
-    onSettings: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = LocalWirdColors.current
-    DropdownMenu(
-        expanded = true,
-        onDismissRequest = onDismiss,
-        containerColor = colors.surfaceRaised,
-    ) {
-        DropdownMenuItem(
-            text = { Text("Bookmarks & Recents", color = colors.onSurfaceRaised) },
-            leadingIcon = {
-                BookmarkGlyph(
-                    tint = colors.accent,
-                    modifier = Modifier.size(18.dp),
-                )
-            },
-            onClick = onBookmarks,
-        )
-        DropdownMenuItem(
-            text = { Text("Night mode", color = colors.onSurfaceRaised) },
-            trailingIcon = {
-                Checkbox(
-                    checked = dark,
-                    onCheckedChange = { onNightMode() },
-                    colors = CheckboxDefaults.colors(
-                        checkedColor = colors.accent,
-                        uncheckedColor = colors.textSecondary,
-                        checkmarkColor = colors.surface,
-                    ),
-                )
-            },
-            onClick = onNightMode,
-        )
-        DropdownMenuItem(
-            text = { Text("Settings", color = colors.onSurfaceRaised) },
-            onClick = onSettings,
-        )
-    }
-}
-
-/**
- * Explaining a verse: combines Saheeh International translation with scholarly Tafsir Ibn Kathir.
- *
- * Sacred Rule 2 binds strictly:
- * - Translation is bundled Saheeh International, never generated.
- * - Tafsir is scholarly Ibn Kathir (Abridged), fetched from Quran.com API and cached locally on disk.
- * - No AI hallucination or synthetic religious text is ever produced.
- * - Sourced and attributed explicitly in every single reply.
- */
-private suspend fun explainVerseFor(
-    translations: Translations,
-    tafsirRepo: TafsirRepository,
-    ask: CompanionAction.ExplainVerse,
-): String {
-    val surah = SurahIndex.byNumber(ask.surah)
-        ?: return "I don't know that surah."
-
-    val ayah = ask.ayah
-    if (ayah == null) {
-        return "${surah.name} (${surah.meaning}) has ${surah.verses} verses.\n\n" +
-            "To see the translation and scholarly Tafsir Ibn Kathir for any verse, name it like \"${surah.name} 1\" or \"${surah.number}:1\"."
-    }
-
-    if (ayah > surah.verses) {
-        return "${surah.name} has ${surah.verses} ayahs, so there is no ${surah.number}:$ayah."
-    }
-
-    // 1. Saheeh International English Translation (Bundled offline asset)
-    val found = translations.verse(
-        surah = surah.number,
-        ayah = ayah,
-        source = TranslationSource.SAHEEH,
-        firstPage = surah.firstPage,
-        lastPage = surah.lastPage,
-    )
-    val translationText = found?.text ?: "[Translation not available in bundled store]"
-
-    // 2. Tafsir Ibn Kathir (Abridged) via Quran.com / cached on disk
-    val tafsirText = tafsirRepo.getTafsir(surah.number, ayah)
-
-    val builder = StringBuilder()
-    builder.append("${surah.name} ${surah.number}:$ayah\n\n")
-    builder.append("\"$translationText\"\n\n")
-    builder.append("— Translation: ${TranslationSource.SAHEEH.by}\n\n")
-
-    if (!tafsirText.isNullOrBlank()) {
-        builder.append("━━━━━━━━━━━━━━━\n\n")
-        builder.append("Tafsir Ibn Kathir (Abridged):\n\n")
-        builder.append(tafsirText)
-        builder.append("\n\n— Sourced from Quran.com / Dar-us-Salam")
-    } else {
-        builder.append("━━━━━━━━━━━━━━━\n\n")
-        builder.append("Tafsir Ibn Kathir is currently offline. Connect to the internet once to load the scholarly tafsir commentary for this verse (it will be saved to your device for offline reading).")
-    }
-
-    return builder.toString()
 }
