@@ -122,10 +122,8 @@ internal fun WholeQuranIntro(onNext: () -> Unit, onSkip: () -> Unit) = IntroPage
 private fun PageSample(modifier: Modifier) {
     val colors = LocalWirdColors.current
     val context = LocalContext.current
-    // From the bundled Uthmani text, never typed here (Sacred Rule 2).
-    val words by produceState("") {
-        value = ArabicText(context).wordsOn(SAMPLE_PAGE).filter { it.first in SAMPLE_VERSES }.joinToString(" ") { it.second }
-    }
+    // From the app's own bundled text, never typed here (Sacred Rule 2).
+    val words by produceState("") { value = ArabicText(context).toShow(SAMPLE_PAGE, SAMPLE_VERSES) }
     val shape = RoundedCornerShape(18.dp)
     Column(modifier.fillMaxWidth().clip(shape).hairlineCard(shape)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {

@@ -141,6 +141,17 @@ class MushafDownloadService : Service() {
         return START_NOT_STICKY
     }
 
+    /**
+     * Android gives downloads six hours a day, shared with saved sūrahs, then calls here. Not stopping
+     * would end the app.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        job?.cancel()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        notify(timedOut())
+        stopSelf()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         _mushafProgress.value = null
@@ -255,6 +266,15 @@ class MushafDownloadService : Service() {
             )
             .setAutoCancel(true)
             .setOngoing(false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+
+    private fun timedOut(): Notification =
+        NotificationCompat.Builder(this, DOWNLOAD_CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentTitle("Android paused the download")
+            .setContentText("It allows six hours a day. Pages that arrived are kept. Start it again tomorrow.")
+            .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 

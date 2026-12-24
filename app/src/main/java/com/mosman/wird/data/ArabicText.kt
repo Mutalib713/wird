@@ -2,17 +2,21 @@ package com.mosman.wird.data
 
 import android.content.Context
 import android.util.Log
+import com.mosman.wird.domain.toArabicDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 
 /**
- * The Qur'an's words, for comparison only. **PLAN task 14.**
+ * The Qur'an's words, mostly for comparison. **PLAN task 14.**
  *
- * ⚠ **Nothing here is ever displayed.** The page on screen is drawn from the QCF mushaf font,
- * exactly as it always has been; this text exists solely to be lined up against what a speech
- * model heard. That distinction is why the bundled spelling is the plain `imlaei` one rather
- * than the Uthmani orthography the mushaf prints — see `tools/fetch-arabic.py`.
+ * ⚠ **This is never the reading page.** That is drawn from the QCF mushaf font, exactly as it always
+ * has been; this text exists to be lined up against what a speech model heard. That is why the bundled
+ * spelling is the plain `imlaei` one rather than the Uthmani orthography the mushaf prints — see
+ * `tools/fetch-arabic.py`.
+ *
+ * It is shown in two places, through [toShow], where the mushaf's page may not be on the phone yet: the
+ * introduction and the verses under an answer. His choice, 2026-10-07 (design-source/new-look/design-brief.md).
  *
  * **Bundled, 1.36 MB across 604 files**, one per page, the same shape as [Translations]. A
  * lookup is a filename rather than an index, and nothing holds the whole Qur'an in memory on a
@@ -57,6 +61,12 @@ class ArabicText(private val context: Context) {
         cache[page] = words
         words
     }
+
+    /** The verses in [keys] on [page] as one text to show, each closed by its number, as a mushaf does. */
+    suspend fun toShow(page: Int, keys: Collection<String>): String =
+        wordsOn(page).filter { it.first in keys }.groupBy({ it.first }, { it.second })
+            .map { (key, words) -> words.joinToString(" ") + " ۝" + toArabicDigits(key.substringAfter(':').toInt()) }
+            .joinToString(" ")
 
     /** Every word across a portion's pages, in order. */
     suspend fun wordsAcross(pages: List<Int>): List<Pair<String, String>> =

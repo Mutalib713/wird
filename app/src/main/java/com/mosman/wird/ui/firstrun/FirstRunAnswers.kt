@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -197,8 +201,13 @@ internal fun FieldRow(content: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** What hangs under a chosen option, lined up with its words. */
+/**
+ * What hangs under a chosen option, lined up with its words. It scrolls itself into view: on a small phone
+ * it can open below the edge of the screen, and the tap would seem to have done nothing.
+ */
 @Composable
 internal fun UnderOption(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 36.dp, bottom = 14.dp), content = content)
+    val intoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { intoView.bringIntoView() }
+    Column(Modifier.bringIntoViewRequester(intoView).fillMaxWidth().padding(start = 36.dp, bottom = 14.dp), content = content)
 }

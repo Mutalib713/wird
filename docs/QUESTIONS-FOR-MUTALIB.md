@@ -12,6 +12,8 @@ server runs on Vercel.
 - **Gemini, the rest.** Hadith with a warning, or verses only (a hadith number can't be checked)? Which
   model, how many questions a day for everybody together, and English only or Hausa too? A "Report this
   answer" button isn't built: where should reports go? Then the steps in docs/GEMINI-SETUP.md.
+- **"~ 2 min" on Home.** On 7 October he chose to leave the minutes out until they are measured. Home shows them
+  anyway, from a guess of four minutes a page (`domain/PortionLabels.kt`). Take it off, or keep the guess?
 - **Where "Use the defaults instead" starts.** The first-time screens now start it at An-Nās, page 604, as
   his design shows. The old setup started at An-Naba', page 582. Is An-Nās right?
 - **Al-Kahf every Friday.** An intro screen shows it as an example of a track, but the app can't do it yet: a
