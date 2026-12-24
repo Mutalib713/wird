@@ -128,6 +128,21 @@ object VerseIndex {
         }
     }
 
+    /**
+     * How much of the Qur'an lies behind someone about to read [verse], from 0 to 1.
+     *
+     * ⚠ Counted along the way they read. It used to be the page number over 604, so a track
+     * going from An-Nās back to Al-Fātiḥah began at 100% and fell with every page read.
+     */
+    fun partBehind(verse: Pair<Int, Int>, direction: ReadingDirection): Float {
+        val (s, a) = verse
+        val finished = when (direction) {
+            ReadingDirection.TOWARDS_NAS -> 1 until s
+            ReadingDirection.TOWARDS_FATIHAH -> s + 1..114
+        }
+        return (finished.sumOf(::versesIn) + a - 1).toFloat() / (1..114).sumOf(::versesIn)
+    }
+
     /** [count] verses starting at [start], in reading order. */
     fun walk(start: Pair<Int, Int>, count: Int, direction: ReadingDirection): List<Pair<Int, Int>> {
         require(count > 0) { "A portion must be at least one verse, got $count" }

@@ -43,9 +43,12 @@ import com.mosman.wird.domain.DayLog
 import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Progress
+import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.ReadingTrack
+import com.mosman.wird.domain.VerseIndex
 import com.mosman.wird.domain.amountLabel
 import com.mosman.wird.domain.daysLabel
+import com.mosman.wird.domain.startVerseOrPosition
 import com.mosman.wird.ui.theme.LocalWirdColors
 import java.io.File
 import java.time.LocalDate
@@ -294,8 +297,7 @@ private fun TracksSegment(
 
         // Where you are card
         val currentPage = Mushaf.pageOf(activeTrack.positionUnit)
-        val totalPages = Mushaf.PAGES
-        val pct = (currentPage.toFloat() / totalPages.toFloat()).coerceIn(0f, 1f)
+        val pct = VerseIndex.partBehind(activeTrack.startVerseOrPosition(), activeTrack.direction)
         val pctFormatted = String.format(Locale.getDefault(), "%.1f%%", pct * 100f)
 
         val activeTrackLogs = logs.filter { it.trackId == activeTrack.id }
@@ -331,7 +333,11 @@ private fun TracksSegment(
                             color = colors.ink,
                         )
                         Text(
-                            text = "Page $currentPage of $totalPages",
+                            // Beside "of 604", a back-to-front track's small percentage looks wrong.
+                            text = when (activeTrack.direction) {
+                                ReadingDirection.TOWARDS_NAS -> "Page $currentPage of ${Mushaf.PAGES}"
+                                ReadingDirection.TOWARDS_FATIHAH -> "Page $currentPage, reading towards Al-Fātiḥah"
+                            },
                             fontSize = 13.sp,
                             color = colors.ink2,
                         )

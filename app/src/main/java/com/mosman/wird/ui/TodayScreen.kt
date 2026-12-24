@@ -8,7 +8,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.automirrored.filled.List
@@ -52,6 +54,9 @@ import kotlinx.coroutines.delay
 
 /** Long enough to notice and read, short enough not to feel like a splash screen. */
 private const val FIRST_RUN_CHROME_MS = 3_500L
+
+/** The floating player bar's height, and the gap around it. */
+private val PLAYER_BAR_ROOM = 124.dp
 
 /**
  * Today's portion, and the mushaf around it.
@@ -408,6 +413,8 @@ fun TodayScreen(
                         onDownloadModel = onDownloadModel,
                         isModelReady = isModelReady,
                     )
+                    // Room to scroll "I read it" clear of the player bar, which floats over it.
+                    if (listening.isGoing) Spacer(Modifier.height(PLAYER_BAR_ROOM))
                 }
             },
         )
