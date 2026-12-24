@@ -284,239 +284,32 @@ fun RecitationsScreen(
                 val audio = audioFor(log.date, log.trackId)
                 val coverage = coverageLabel(coveredFor(log.date, log.trackId))
                 val isPlaying = playingFile == audio
-                val hasAudio = audio != null && audio.exists() && audio.length() > 0
                 val transcription = transcriptionFor(log.date, log.trackId)
-
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = colors.card),
-                    border = BorderStroke(1.dp, colors.rule),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    ) {
-                        // Header row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = dayLabel(log.date),
-                                    color = colors.ink,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                if (coverage != null) {
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        text = coverage,
-                                        color = colors.ink2,
-                                        fontSize = 13.sp,
-                                    )
-                                }
-                                val displayTrackName = log.trackName
-                                    ?: allTracks.firstOrNull { it.id == log.trackId }?.name
-                                if (!displayTrackName.isNullOrBlank()) {
-                                    Spacer(Modifier.height(6.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(colors.tile)
-                                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = WirdIcons.Quran,
-                                                contentDescription = null,
-                                                tint = colors.goldText,
-                                                modifier = Modifier.size(12.dp),
-                                            )
-                                            Text(
-                                                text = displayTrackName,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = colors.goldText,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Status Badge
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(colors.tile)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = WirdIcons.Mic,
-                                        contentDescription = null,
-                                        tint = colors.goldText,
-                                        modifier = Modifier.size(13.dp),
-                                    )
-                                    Text(
-                                        text = "Recited aloud",
-                                        color = colors.goldText,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                }
-                            }
-                        }
-
-                        // Audio Player & Recitation Section
-                        if (hasAudio) {
-                            Spacer(Modifier.height(12.dp))
-                            val durationSecs = (audio.length() / 8000L).toInt().coerceAtLeast(1)
-                            val durationStr = String.format(
-                                Locale.getDefault(),
-                                "%d:%02d",
-                                durationSecs / 60,
-                                durationSecs % 60,
-                            )
-
-                            // Audio player bar
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(colors.field)
-                                    .clickable {
-                                        if (isPlaying) {
-                                            onStop()
-                                            playingFile = null
-                                        } else {
-                                            playingFile = audio
-                                            onPlay(audio) { if (playingFile == audio) playingFile = null }
-                                        }
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(34.dp)
-                                            .background(colors.action, CircleShape),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPlaying) WirdIcons.Pause else WirdIcons.Play,
-                                            contentDescription = if (isPlaying) "Stop" else "Play",
-                                            tint = colors.onAction,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
-
-                                    Spacer(Modifier.width(12.dp))
-
-                                    // Simulated waveform bars
-                                    Row(
-                                        modifier = Modifier.weight(1f),
-                                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        val waveHeights = listOf(6, 12, 16, 10, 18, 14, 8, 15, 12, 6, 14, 9, 16, 7)
-                                        waveHeights.forEach { h ->
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(3.dp)
-                                                    .height(h.dp)
-                                                    .background(
-                                                        color = if (isPlaying) colors.action else colors.action.copy(alpha = 0.45f),
-                                                        shape = RoundedCornerShape(2.dp),
-                                                    ),
-                                            )
-                                        }
-                                    }
-
-                                    Spacer(Modifier.width(10.dp))
-
-                                    Text(
-                                        text = durationStr,
-                                        color = colors.ink,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                    )
-                                }
-                            }
-
-                            // Details / Transcription toggle if transcription exists
-                            if (!transcription.isNullOrBlank()) {
-                                Spacer(Modifier.height(8.dp))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable {
-                                            expandedKeys = if (isExpanded) expandedKeys - itemKey else expandedKeys + itemKey
-                                        }
-                                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = if (isExpanded) "Hide recitation text" else "Show recitation text",
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colors.action,
-                                    )
-                                    Icon(
-                                        imageVector = if (isExpanded) WirdIcons.ChevronDown else WirdIcons.ChevronRight,
-                                        contentDescription = null,
-                                        tint = colors.action,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                }
-
-                                AnimatedVisibility(
-                                    visible = isExpanded,
-                                    enter = fadeIn() + expandVertically(),
-                                    exit = fadeOut() + shrinkVertically(),
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 4.dp)
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(colors.tile)
-                                            .padding(12.dp),
-                                    ) {
-                                        Text(
-                                            text = transcription,
-                                            fontSize = 13.5.sp,
-                                            lineHeight = 20.sp,
-                                            color = colors.ink,
-                                        )
-                                    }
-                                }
-                            }
-                        } else if (!transcription.isNullOrBlank()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                text = transcription,
-                                fontSize = 13.5.sp,
-                                lineHeight = 20.sp,
-                                color = colors.ink,
-                            )
-                        }
+                // Kept here, not in the card: the sound ends long after the tap, and must be compared
+                // with whatever is playing by then.
+                fun toggle(file: File) {
+                    if (isPlaying) {
+                        onStop()
+                        playingFile = null
+                    } else {
+                        playingFile = file
+                        onPlay(file) { if (playingFile == file) playingFile = null }
                     }
                 }
+
+                RecordingCard(
+                    log = log,
+                    allTracks = allTracks,
+                    audio = audio,
+                    coverage = coverage,
+                    transcription = transcription,
+                    isPlaying = isPlaying,
+                    isExpanded = isExpanded,
+                    onTogglePlay = ::toggle,
+                    onToggleText = {
+                        expandedKeys = if (isExpanded) expandedKeys - itemKey else expandedKeys + itemKey
+                    },
+                )
             }
         }
     }
@@ -539,5 +332,245 @@ private fun dayLabel(date: LocalDate): String {
         today -> "Today"
         today.minusDays(1) -> "Yesterday"
         else -> date.format(DateTimeFormatter.ofPattern("EEEE, d MMM"))
+    }
+}
+
+/** One day's recording: play it, and read what the check heard. */
+@Composable
+private fun RecordingCard(
+    log: DayLog,
+    allTracks: List<ReadingTrack>,
+    audio: File?,
+    coverage: String?,
+    transcription: String?,
+    isPlaying: Boolean,
+    isExpanded: Boolean,
+    onTogglePlay: (File) -> Unit,
+    onToggleText: () -> Unit,
+) {
+    val colors = LocalWirdColors.current
+    val hasAudio = audio != null && audio.exists() && audio.length() > 0
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.rule),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            // Header row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = dayLabel(log.date),
+                        color = colors.ink,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    if (coverage != null) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = coverage,
+                            color = colors.ink2,
+                            fontSize = 13.sp,
+                        )
+                    }
+                    val displayTrackName = log.trackName
+                        ?: allTracks.firstOrNull { it.id == log.trackId }?.name
+                    if (!displayTrackName.isNullOrBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(colors.tile)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.Quran,
+                                    contentDescription = null,
+                                    tint = colors.goldText,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = displayTrackName,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = colors.goldText,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Status Badge
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.tile)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(
+                            imageVector = WirdIcons.Mic,
+                            contentDescription = null,
+                            tint = colors.goldText,
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            text = "Recited aloud",
+                            color = colors.goldText,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+
+            // Audio Player & Recitation Section
+            if (hasAudio) {
+                Spacer(Modifier.height(12.dp))
+                val durationSecs = (audio.length() / 8000L).toInt().coerceAtLeast(1)
+                val durationStr = String.format(
+                    Locale.getDefault(),
+                    "%d:%02d",
+                    durationSecs / 60,
+                    durationSecs % 60,
+                )
+
+                // Audio player bar
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.field)
+                        .clickable { onTogglePlay(audio) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(colors.action, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) WirdIcons.Pause else WirdIcons.Play,
+                                contentDescription = if (isPlaying) "Stop" else "Play",
+                                tint = colors.onAction,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+
+                        // Simulated waveform bars
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val waveHeights = listOf(6, 12, 16, 10, 18, 14, 8, 15, 12, 6, 14, 9, 16, 7)
+                            waveHeights.forEach { h ->
+                                Box(
+                                    modifier = Modifier
+                                        .width(3.dp)
+                                        .height(h.dp)
+                                        .background(
+                                            color = if (isPlaying) colors.action else colors.action.copy(alpha = 0.45f),
+                                            shape = RoundedCornerShape(2.dp),
+                                        ),
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(10.dp))
+
+                        Text(
+                            text = durationStr,
+                            color = colors.ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+
+                // Details / Transcription toggle if transcription exists
+                if (!transcription.isNullOrBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                onToggleText()
+                            }
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = if (isExpanded) "Hide recitation text" else "Show recitation text",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.action,
+                        )
+                        Icon(
+                            imageVector = if (isExpanded) WirdIcons.ChevronDown else WirdIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = colors.action,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = isExpanded,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.tile)
+                                .padding(12.dp),
+                        ) {
+                            Text(
+                                text = transcription,
+                                fontSize = 13.5.sp,
+                                lineHeight = 20.sp,
+                                color = colors.ink,
+                            )
+                        }
+                    }
+                }
+            } else if (!transcription.isNullOrBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = transcription,
+                    fontSize = 13.5.sp,
+                    lineHeight = 20.sp,
+                    color = colors.ink,
+                )
+            }
+        }
     }
 }

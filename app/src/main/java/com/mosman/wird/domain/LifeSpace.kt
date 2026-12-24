@@ -216,6 +216,14 @@ data class PickedPosition(
 )
 
 /**
+ * The top of [page], with the first ayah that is really on it.
+ *
+ * ⚠ It used to say ayah 1 of the sūrah on the page: page 441 started at Ya-Sin 1, which is on 440.
+ */
+fun startOfPage(page: Int): PickedPosition =
+    PickedPosition(unit = (page - 1) * Mushaf.UNITS_PER_PAGE, verse = VerseIndex.versesOn(page).firstOrNull())
+
+/**
  * Changes configured in the track edit dialog.
  */
 data class TrackEditChanges(
