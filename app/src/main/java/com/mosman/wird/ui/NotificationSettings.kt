@@ -43,6 +43,8 @@ internal fun NotificationSettings(
     away: AwayPeriod?,
     notificationsOn: Boolean,
     onFixNotifications: () -> Unit,
+    placeIsGuessed: Boolean,
+    onUseLocation: () -> Unit,
     onResume: () -> Unit,
     activeTrack: ReadingTrack,
     store: WirdStore,
@@ -82,6 +84,15 @@ internal fun NotificationSettings(
                     subtitle = "${activeTrack.name}: ${activeTrackSchedule.label()}",
                     onClick = { onOpenDialog(SettingsDialog.REMINDER) },
                 )
+
+                // A refused location is never asked for again on its own, so this is the way back.
+                if (placeIsGuessed) {
+                    ClaySettingRow(
+                        title = "Let Wird check where you are",
+                        subtitle = "Prayer times need a rough location. It never leaves the phone",
+                        onClick = onUseLocation,
+                    )
+                }
 
                 if (away != null) {
                     ClaySettingRow(

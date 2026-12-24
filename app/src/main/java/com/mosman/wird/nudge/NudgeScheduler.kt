@@ -39,6 +39,13 @@ sealed interface Armed {
     data object OffByChoice : Armed
 }
 
+/** Whether the reminder follows a guess at where the phone is, or nothing at all. */
+fun Armed?.placeIsGuessed(): Boolean = when (this) {
+    is Armed.AtFallback -> true
+    is Armed.At -> source == PlaceSource.TIMEZONE
+    else -> false
+}
+
 /**
  * Works out when the next reminder is due and sets it.
  *

@@ -32,6 +32,7 @@ import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.ReadingPlan
 import com.mosman.wird.domain.Surah
 import com.mosman.wird.nudge.Armed
+import com.mosman.wird.nudge.placeIsGuessed
 import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.SetStatusBarAppearance
 import com.mosman.wird.domain.ReadingTrack
@@ -122,7 +123,6 @@ fun SettingsScreen(
     onAudioQuality: (AudioQuality) -> Unit,
     onReadingMode: (ReadingMode) -> Unit,
     onUseLocation: () -> Unit,
-    onChangePosition: () -> Unit = {},
     onPositionChanged: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
     onLifeSpacesChanged: () -> Unit = {},
     onToolkitTour: () -> Unit = {},
@@ -258,6 +258,8 @@ fun SettingsScreen(
                 schedule = schedule,
                 away = away,
                 notificationsOn = notificationsOn,
+                placeIsGuessed = armed.placeIsGuessed(),
+                onUseLocation = onUseLocation,
                 onFixNotifications = onFixNotifications,
                 onResume = onResume,
                 activeTrack = activeTrack,
