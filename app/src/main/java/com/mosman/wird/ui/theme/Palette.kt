@@ -237,6 +237,32 @@ data class WirdColors(
 }
 
 /**
+ * Mutalib's pinned palette tokens. **R1.**
+ * Named once here instead of typed as raw hex values across composables.
+ */
+object PaletteTokens {
+    // Light mode pinned tokens
+    val cream = Color(0xFFF7F5ED)
+    val creamGround = Color(0xFFF7F4EB)
+    val green = Color(0xFF245847)
+    val deep = Color(0xFF17382D)
+    val greyText = Color(0xFF4B5551)
+    val gold = Color(0xFFC9A24B)
+    val goldText = Color(0xFF8E6900)
+    val goldTextDark = Color(0xFF8A6418)
+
+    // Dark mode greens and grounds
+    val nightGround = Color(0xFF08100D)
+    val nightCardBg = Color(0xFF111E18)
+    val nightSurface = Color(0xFF16251E)
+    val nightEmerald = Color(0xFF1E382B)
+    val nightForest = Color(0xFF172A21)
+    val nightPaleGreen = Color(0xFF8ED676)
+    val nightMutedGreen = Color(0xFF8FA597)
+    val nightGoldText = Color(0xFFF0D590)
+}
+
+/**
  * Near-white chrome, white page, deep teal.
  *
  * Every ratio measured against both grounds, because text moves between them:
@@ -265,6 +291,7 @@ val LightColors = WirdColors(
     highlightReciting = Q.reciting,
     highlightSelected = Q.selected,
     highlightReview = Q.review,
+    isDark = false,
 )
 
 /**
