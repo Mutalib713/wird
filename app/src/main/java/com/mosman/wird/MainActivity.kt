@@ -101,6 +101,7 @@ import com.mosman.wird.ui.WirdBottomBar
 import com.mosman.wird.ui.QuranTab
 import com.mosman.wird.ui.QuranSubView
 import com.mosman.wird.ui.CompanionTab
+import kotlinx.coroutines.Job
 import com.mosman.wird.ui.YourWirdTab
 import com.mosman.wird.ui.WirdSegment
 import com.mosman.wird.ui.ToolkitSpotlightOverlay
@@ -286,6 +287,9 @@ class MainActivity : ComponentActivity() {
             }
 
             androidx.compose.runtime.DisposableEffect(Unit) {
+            // Per track and day: one track's result used to show under the next track.
+            var checkState by remember(activeTrack.id, today) { mutableStateOf<CheckState>(CheckState.Idle) }
+            val reviewVerses = remember(logVersion, activeTrack.id, today) { days.reviewFor(today, activeTrack.id) }
                 onNewTrackSelected = { _ -> refresh() }
                 onDispose {
                     onNewTrackSelected = null
@@ -304,9 +308,9 @@ class MainActivity : ComponentActivity() {
             val recogniser = remember { Recogniser(this@MainActivity) }
             var model by remember { mutableStateOf(recogniser.installed()) }
             var downloadedModels by remember { mutableStateOf(recogniser.downloaded()) }
-            var checkState by remember { mutableStateOf<CheckState>(CheckState.Idle) }
             val arabic = remember { ArabicText(this@MainActivity) }
-            var reviewVerses by remember { mutableStateOf<Set<String>>(emptySet()) }
+            /** The recitation check that is running, if any. A new one stops it. */
+            var checkJob by remember { mutableStateOf<Job?>(null) }
 
             // Re-read whenever Settings opens rather than once at launch: the whole point is
             // to notice a change the user made outside the app, in Android's own settings.
@@ -522,7 +526,10 @@ class MainActivity : ComponentActivity() {
                 keys: Set<String> = assignment.portionKeys(startVerse).toSet(),
             ) {
                 if (!recogniser.ready() || !file.exists()) return
-                widgetScope.launch {
+                // Pinned, so a check that runs past midnight is saved on the day it was recited.
+                val day = today
+                checkJob?.cancel()
+                checkJob = widgetScope.launch {
                     val started = System.currentTimeMillis()
 
                     val ticker = launch {
@@ -548,20 +555,20 @@ class MainActivity : ComponentActivity() {
                         (System.currentTimeMillis() - started) / 1000.0,
                     )
                     if (heard.isNullOrBlank()) {
-                        reviewVerses = emptySet()
+                        days.saveCheck(day, trackId, transcription = null, review = emptySet())
+                        logVersion++
                         checkState = CheckState.Nothing(
                             "It couldn't make out any words after ${took}s. The " +
                                 "recording may be too quiet, or this model may not " +
                                 "be good enough."
                         )
                     } else {
-                        days.saveTranscription(today, heard, trackId)
-                        logVersion++
                         val expected = withContext(Dispatchers.IO) {
                             arabic.wordsAcross(pages).filter { it.first in keys }
                         }
                         val verdict = checkRecitation(expected, heard)
-                        reviewVerses = verdict.versesToReview
+                        days.saveCheck(day, trackId, heard, verdict.versesToReview)
+                        logVersion++
                         android.util.Log.i(
                             "WirdWhisper",
                             "verdict: ${verdict.coverage} covered, " +

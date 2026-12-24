@@ -274,12 +274,9 @@ object QuranSearch {
     private fun original(folded: Folded, text: String, start: Int, end: Int, marks: Boolean): IntRange {
         val first = folded.from[start]
         var last = folded.from[end - 1]
-        if (marks) while (last + 1 < text.length && isMark(text[last + 1])) last++
+        if (marks) while (last + 1 < text.length && isArabicMark(text[last + 1])) last++
         return first..last
     }
-
-    private fun isMark(c: Char): Boolean =
-        c in 'ً'..'ٟ' || c == 'ٰ' || c in 'ۖ'..'ۭ' || c == 'ـ'
 
     // The folds below run on every verse shown in the results, and over the whole Qur'an when the
     // test rebuilds the index, so each loops by position over plain chars. The first version used
@@ -314,8 +311,8 @@ object QuranSearch {
     private fun foldArabicInto(text: String, from: IntArray?): String {
         val out = StringBuilder(text.length)
         for (i in text.indices) {
-            val c = arabicLetter(text[i])
-            if (c == DROP || (c == ' ' && (out.isEmpty() || out[out.length - 1] == ' '))) continue
+            val c = foldArabicLetter(text[i])
+            if (c == DROPPED_LETTER || (c == ' ' && (out.isEmpty() || out[out.length - 1] == ' '))) continue
             from?.set(out.length, i)
             out.append(c)
         }
@@ -326,7 +323,7 @@ object QuranSearch {
         val out = StringBuilder(text.length)
         for (i in text.indices) {
             val c = latinLetter(text[i])
-            if (c == DROP || (c == ' ' && (out.isEmpty() || out[out.length - 1] == ' '))) continue
+            if (c == DROPPED_LETTER || (c == ' ' && (out.isEmpty() || out[out.length - 1] == ' '))) continue
             from?.set(out.length, i)
             out.append(c)
         }
@@ -348,24 +345,10 @@ object QuranSearch {
         return out.toString()
     }
 
-    /** Stands for "leave this character out". */
-    private const val DROP = '\u0000'
-
-    private fun arabicLetter(ch: Char): Char = when {
-        isMark(ch) -> DROP
-        ch == 'آ' || ch == 'أ' || ch == 'إ' || ch == 'ٱ' -> 'ا'
-        ch == 'ة' -> 'ه'
-        ch == 'ى' || ch == 'ئ' -> 'ي'
-        ch == 'ؤ' -> 'و'
-        ch.isWhitespace() -> ' '
-        ch.isLetter() -> ch
-        else -> DROP
-    }
-
     private fun latinLetter(ch: Char): Char = when {
         ch in 'a'..'z' || ch in '0'..'9' -> ch
         ch in 'A'..'Z' -> ch + ('a' - 'A')
-        ch == '\'' || ch == '`' -> DROP
+        ch == '\'' || ch == '`' -> DROPPED_LETTER
         ch.code < 0x80 -> ' '
         else -> latinWide(ch)
     }
@@ -394,10 +377,10 @@ object QuranSearch {
             ch == 'ɗ' -> 'd'
             ch == 'ƙ' -> 'k'
             ch == 'ƴ' -> 'y'
-            ch == '’' || ch == '‘' || ch == 'ʿ' || ch == 'ʾ' -> DROP
+            ch == '’' || ch == '‘' || ch == 'ʿ' || ch == 'ʾ' -> DROPPED_LETTER
             // A combining accent belongs to the letter before it: the Hausa file writes the
             // disjointed letters as L plus a combining tilde ("A. L̃. M̃.").
-            ch.category == CharCategory.NON_SPACING_MARK -> DROP
+            ch.category == CharCategory.NON_SPACING_MARK -> DROPPED_LETTER
             ch.isLetter() -> Normalizer.normalize(ch.toString(), Normalizer.Form.NFD)[0].takeIf { it in 'a'..'z' } ?: ch
             ch.isDigit() -> ch
             else -> ' '

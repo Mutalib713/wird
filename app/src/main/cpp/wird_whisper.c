@@ -1,5 +1,6 @@
 #include <jni.h>
 #include <android/log.h>
+#include <stdatomic.h>
 #include <string.h>
 #include "whisper.h"
 
@@ -36,6 +37,18 @@ static void wird_progress(struct whisper_context *ctx, struct whisper_state *sta
     (void) state;
     (void) user_data;
     LOGI("progress %d%%", progress);
+}
+
+/*
+ * Set from Kotlin when a check is cancelled or runs out of time. whisper.cpp reads it between
+ * steps. Without it, giving up on a check only stopped the waiting: the work carried on.
+ * One flag is enough because AbortableRun.kt allows one check at a time.
+ */
+static atomic_bool wird_abort_requested = false;
+
+static bool wird_should_abort(void *data) {
+    (void) data;
+    return atomic_load(&wird_abort_requested);
 }
 
 /* Route internal whisper and ggml messages to logcat. */
@@ -152,6 +165,9 @@ Java_com_mosman_wird_audio_WhisperNative_fullTranscribe(
     params.progress_callback = wird_progress;
     params.progress_callback_user_data = NULL;
 
+    params.abort_callback = wird_should_abort;
+    params.abort_callback_user_data = NULL;
+
     LOGI("whisper_full: %d samples, %d threads, lang=%s", count, num_threads, params.language);
     const int result = whisper_full(context, params, samples, count);
     if (result != 0) {
@@ -162,6 +178,14 @@ Java_com_mosman_wird_audio_WhisperNative_fullTranscribe(
      * forty-second recitation back for no reason is a few megabytes of pointless work. */
     (*env)->ReleaseFloatArrayElements(env, audio_data, samples, JNI_ABORT);
     return result;
+}
+
+JNIEXPORT void JNICALL
+Java_com_mosman_wird_audio_WhisperNative_setAbort(
+        JNIEnv *env, jobject thiz, jboolean abort) {
+    (void) env;
+    (void) thiz;
+    atomic_store(&wird_abort_requested, abort == JNI_TRUE);
 }
 
 JNIEXPORT jint JNICALL

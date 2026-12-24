@@ -1,6 +1,7 @@
 package com.mosman.wird.data
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.edit
 import com.mosman.wird.audio.AudioQuality
 import com.mosman.wird.domain.AwayPeriod
@@ -568,7 +569,10 @@ class WirdStore(
                     arr.optJSONObject(i)?.let { list.add(ReadingTrack.fromJson(it)) }
                 }
                 if (list.isNotEmpty()) deduplicateTrackNames(list) else createDefaultReadingTracks()
-            }.getOrElse {
+            }.getOrElse { problem ->
+                // Kept aside, like an unreadable day log: the next edit saves over the original.
+                Log.w("WirdStore", "saved tracks unreadable, keeping a copy", problem)
+                prefs.edit { putString(KEY_READING_TRACKS_UNREADABLE, raw) }
                 createDefaultReadingTracks()
             }
         }
@@ -881,6 +885,7 @@ class WirdStore(
         const val KEY_NIGHT_BG_BRIGHTNESS = "night_bg_brightness"
         const val KEY_RECENT_PAGES = "recent_pages"
         const val KEY_READING_TRACKS = "reading_tracks_v2"
+        const val KEY_READING_TRACKS_UNREADABLE = "reading_tracks_unreadable"
         const val KEY_LIFE_SPACES = "life_spaces_json"
         const val KEY_ACTIVE_TRACK_ID = "active_track_id"
         const val KEY_TRACK_SCHEDULE_MODE = "track_schedule_mode"

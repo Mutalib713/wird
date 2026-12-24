@@ -104,6 +104,9 @@ data class RecitationVerdict(
  *    a transcript preserves.
  *  - **Tā' marbūṭa** ة to ه, and **alif maqṣūra** ى to ي, which transcripts use interchangeably.
  *  - **Tatweel** ـ, a typographic stretch with no sound at all.
+ *  - **Hamza seats** — ئ as ي and ؤ as و.
+ *
+ * The letter rules themselves are in ArabicLetters.kt, shared with search.
  *
  * ⚠ **This folding is for COMPARISON ONLY and never touches what is displayed.** The page is
  * still drawn from the mushaf font, letter for letter. Sacred Rule 2 is about the text the
@@ -111,20 +114,8 @@ data class RecitationVerdict(
  */
 fun foldArabic(word: String): String = buildString {
     for (ch in word) {
-        when {
-            // Harakat, tanwin, shadda, sukun, superscript alif and the small Qur'anic marks.
-            ch in 'ً'..'ٟ' -> Unit
-            ch == 'ٰ' -> Unit
-            ch in 'ۖ'..'ۭ' -> Unit
-            // Tatweel: pure typography.
-            ch == 'ـ' -> Unit
-            // Alif in all its dresses.
-            ch == 'آ' || ch == 'أ' || ch == 'إ' || ch == 'ٱ' -> append('ا')
-            ch == 'ة' -> append('ه')
-            ch == 'ى' -> append('ي')
-            ch.isLetter() -> append(ch)
-            else -> Unit
-        }
+        val letter = foldArabicLetter(ch)
+        if (letter != DROPPED_LETTER && letter != ' ') append(letter)
     }
 }
 

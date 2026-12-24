@@ -34,6 +34,9 @@ object WhisperNative {
     /** Returns 0 on success. Anything else means whisper refused the audio. */
     external fun fullTranscribe(contextPtr: Long, numThreads: Int, audioData: FloatArray): Int
 
+    /** Ask a running [fullTranscribe] to stop at its next step. Set it back to false before a new run. */
+    external fun setAbort(abort: Boolean)
+
     external fun getTextSegmentCount(contextPtr: Long): Int
 
     external fun getTextSegment(contextPtr: Long, index: Int): String

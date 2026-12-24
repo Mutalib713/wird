@@ -83,11 +83,16 @@ class DayLogStore(filesDir: File) {
     fun transcriptionFor(date: LocalDate, trackId: String): String? =
         rowFor(read(), date, trackId)?.transcription
 
-    fun saveTranscription(date: LocalDate, text: String, trackId: String) {
+    /** The ayahs the check marked for another look, for this day and track only. */
+    fun reviewFor(date: LocalDate, trackId: String): Set<String> =
+        rowFor(read(), date, trackId)?.review.orEmpty()
+
+    /** What the check heard in this day's recording, and the ayahs it marked. */
+    fun saveCheck(date: LocalDate, trackId: String, transcription: String?, review: Set<String>) {
         val rows = read().toMutableList()
         val i = rows.indexOfFirst { it.log.date == date && it.log.trackId == trackId }
         if (i >= 0) {
-            rows[i] = rows[i].copy(transcription = text)
+            rows[i] = rows[i].copy(transcription = transcription ?: rows[i].transcription, review = review)
             write(rows)
         }
     }
@@ -129,7 +134,9 @@ class DayLogStore(filesDir: File) {
                 units = row.units ?: was.units,
                 firstVerse = row.firstVerse ?: was.firstVerse,
                 verseCount = row.verseCount ?: was.verseCount,
-                transcription = was.transcription,
+                // They describe the recording they came from, so a new recording drops them.
+                transcription = if (audio == null) was.transcription else null,
+                review = if (audio == null) was.review else emptySet(),
             )
         } else {
             rows += row
@@ -176,6 +183,8 @@ class DayLogStore(filesDir: File) {
         val firstVerse: String? = null,
         val verseCount: Int? = null,
         val transcription: String? = null,
+        /** "sūrah:ayah" keys the recitation check marked. */
+        val review: Set<String> = emptySet(),
     )
 
     private var cachedRows: List<Row>? = null
@@ -218,6 +227,7 @@ class DayLogStore(filesDir: File) {
                             firstVerse = o.optString("firstVerse").ifEmpty { null },
                             verseCount = if (o.has("verseCount")) o.getInt("verseCount") else null,
                             transcription = o.optString("transcription").ifEmpty { null },
+                            review = o.optString("review").split(' ').filter { it.isNotEmpty() }.toSet(),
                         )
                     )
                 }
@@ -264,6 +274,7 @@ class DayLogStore(filesDir: File) {
                         r.firstVerse?.let { put("firstVerse", it) }
                         r.verseCount?.let { put("verseCount", it) }
                         r.transcription?.let { put("transcription", it) }
+                        if (r.review.isNotEmpty()) put("review", r.review.joinToString(" "))
                     }
             )
         }

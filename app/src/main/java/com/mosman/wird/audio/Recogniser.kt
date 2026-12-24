@@ -3,8 +3,11 @@ package com.mosman.wird.audio
 import android.content.Context
 import android.util.Log
 import com.mosman.wird.data.WirdStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.coroutineContext
 import java.io.File
 
 /**
@@ -140,8 +143,12 @@ class Recogniser(private val context: Context) {
      * real seconds on a mid-range phone. The thread count is capped at four: whisper scales with
      * cores, but a phone that gives every core to this is a phone that stutters, and the
      * recitation is already finished — nobody is waiting on a stopwatch.
+     *
+     * One check runs at a time in the whole app, and cancelling the caller stops it.
      */
-    suspend fun transcribe(recording: File): String? = withContext(Dispatchers.Default) {
+    suspend fun transcribe(recording: File): String? = oneAtATime.run { listen(recording) }
+
+    private suspend fun listen(recording: File): String? = withContext(Dispatchers.Default) {
         // Logged before any work, so a run that dies later still proves it started. Without
         // this, "nothing in the log" cannot be told apart from "never called".
         Log.i(TAG, "check requested for ${recording.name}, ${recording.length()} bytes")
@@ -174,7 +181,10 @@ class Recogniser(private val context: Context) {
             val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
             val started = System.currentTimeMillis()
             Log.i(TAG, "transcribing ${audio.size / AudioToPcm.WHISPER_HZ}s on $threads threads…")
-            WhisperNative.fullTranscribe(ctx, threads, audio)
+            val result = WhisperNative.fullTranscribe(ctx, threads, audio)
+            // Stopped partway: half a transcript would mark verses that were never listened to.
+            coroutineContext.ensureActive()
+            if (result != 0) return@withContext null
 
             val text = buildString {
                 repeat(WhisperNative.getTextSegmentCount(ctx)) { append(WhisperNative.getTextSegment(ctx, it)) }
@@ -186,6 +196,9 @@ class Recogniser(private val context: Context) {
             // line that produces them: how long the audio was against how long it took.
             Log.i(TAG, "transcribed ${seconds}s in ${took}s on $threads threads (${model.name}): $text")
             text.ifEmpty { null }
+        } catch (e: CancellationException) {
+            Log.i(TAG, "check stopped before it finished")
+            throw e
         } catch (e: Throwable) {
             Log.w(TAG, "transcription failed", e)
             null
@@ -196,5 +209,8 @@ class Recogniser(private val context: Context) {
 
     private companion object {
         const val TAG = "WirdWhisper"
+
+        /** Shared by every [Recogniser]: two models in memory at once is too much for these phones. */
+        val oneAtATime = AbortableRun { abort -> if (WhisperNative.available) WhisperNative.setAbort(abort) }
     }
 }
