@@ -249,9 +249,6 @@ fun SettingsScreen(
     val positionFocusRequester = remember { FocusRequester() }
     var pickingPageForSurah by remember { mutableStateOf<Int?>(null) }
 
-    // Audio downloads tracking
-    var downloadedSurahs by remember { mutableStateOf(setOf(1, 36, 67, 112, 113, 114)) }
-
     // Active popup dialog state
     var activeDialog by remember(initialDialog) { mutableStateOf<SettingsDialog?>(initialDialog) }
 
@@ -814,6 +811,14 @@ fun SettingsScreen(
                         verticalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
                         ClaySection(title = "Reminders") {
+                            // Without this, a reminder can be set and never seen.
+                            if (!notificationsOn) {
+                                ClaySettingRow(
+                                    title = "Notifications are off",
+                                    subtitle = "Your reminders can't appear. Tap to turn them on",
+                                    onClick = onFixNotifications,
+                                )
+                            }
                             val activeTrackSchedule = activeTrack.reminderScheduleRaw?.let(::decodeSchedule) ?: schedule
                             ClaySettingRow(
                                 title = "Notification schedule",
@@ -1309,171 +1314,20 @@ fun SettingsScreen(
                             }
                         }
 
-                        // Card 2: Batch Download Card
+                        // ⚠ "Download all 114" and a GET button for each sūrah stood here. They only
+                        // changed their own labels: nothing was ever downloaded, and six sūrahs
+                        // said READY on every phone.
                         item {
-                            ClaySection(title = "Full Qur'an Offline") {
-                                val allDownloaded = downloadedSurahs.size >= 114
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                                        Text(
-                                            text = if (allDownloaded) "All 114 Sūrahs Downloaded" else "Download All 114 Sūrahs",
-                                            color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        Spacer(Modifier.height(3.dp))
-                                        Text(
-                                            text = if (allDownloaded) "Ready for complete offline recitation (~650 MB)" else "~650 MB · Batch download for $selectedReciter",
-                                            color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
-                                            fontSize = 12.sp,
-                                        )
-                                    }
-                                    Box(
-                                        modifier = Modifier
-                                            .clayPill(
-                                                backgroundColor = if (allDownloaded) (if (isDark) Color(0xFF1A3828) else Color(0xFFE2F0E6)) else Color(0xFF2D6B52),
-                                                elevation = 3.dp,
-                                            )
-                                            .clickable {
-                                                downloadedSurahs = if (allDownloaded) emptySet() else SurahIndex.all.map { it.number }.toSet()
-                                            }
-                                            .padding(horizontal = 14.dp, vertical = 7.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = if (allDownloaded) "CLEAR" else "DOWNLOAD ALL",
-                                            color = if (allDownloaded) (if (isDark) Color(0xFF93DB7A) else Color(0xFF2D6B52)) else Color.White,
-                                            fontSize = 11.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.5.sp,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        item {
-                            Text(
-                                text = "INDIVIDUAL SŪRAHS (${downloadedSurahs.size}/114 READY)",
-                                color = if (isDark) Color(0xFF8FA597) else Color(0xFF245847),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                letterSpacing = 1.2.sp,
-                                modifier = Modifier.padding(start = 6.dp, top = 4.dp),
-                            )
-                        }
-
-                        // 114 Sūrah rows with download status
-                        items(SurahIndex.all, key = { it.number }) { surah ->
-                            val isDownloaded = surah.number in downloadedSurahs
-                            val bg = if (isDark) Color(0xFF13201A) else Color.White
-                            val highlight = Color.White.copy(alpha = if (isDark) 0.15f else 0.95f)
-                            val shadow = if (isDark) Color.Black.copy(alpha = 0.55f) else Color(0xFF8C7D6B).copy(alpha = 0.22f)
-
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clayCard(
-                                        shape = RoundedCornerShape(18.dp),
-                                        backgroundColor = bg,
-                                        highlightColor = highlight,
-                                        shadowColor = shadow,
-                                        elevation = 3.dp,
-                                        strokeWidth = 1.dp,
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    // Squircle medallion with Arabic numerals
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clayCard(
-                                                shape = RoundedCornerShape(11.dp),
-                                                backgroundColor = if (isDark) Color(0xFF1A2B24) else Color(0xFFEDF5F0),
-                                                highlightColor = Color.White.copy(alpha = if (isDark) 0.15f else 0.85f),
-                                                shadowColor = if (isDark) Color.Black.copy(alpha = 0.5f) else Color(0xFFA0B9AA).copy(alpha = 0.35f),
-                                                elevation = 2.dp,
-                                                strokeWidth = 1.dp,
-                                            ),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = arabicNumerals(surah.number),
-                                            color = if (isDark) Color(0xFF93DB7A) else Color(0xFF174233),
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                    }
-
-                                    Spacer(Modifier.width(12.dp))
-
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = surah.listLabel(includeMeaning = surahTranslated),
-                                            color = if (isDark) Color(0xFFE4E9E5) else Color(0xFF17382D),
-                                            fontSize = 14.5.sp,
-                                            fontWeight = FontWeight.Bold,
-                                        )
-                                        Spacer(Modifier.height(2.dp))
-                                        Text(
-                                            text = "${surah.verses} verses · ~${approxAudioSize(surah.verses)}",
-                                            color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
-                                            fontSize = 12.sp,
-                                        )
-                                    }
-
-                                    Spacer(Modifier.width(8.dp))
-
-                                    // Download button or checkmark
-                                    Box(
-                                        modifier = Modifier
-                                            .clayPill(
-                                                backgroundColor = if (isDownloaded) {
-                                                    if (isDark) Color(0xFF1A3828) else Color(0xFFE2F0E6)
-                                                } else {
-                                                    if (isDark) Color(0xFF1A2A20) else Color(0xFFEDE8DD)
-                                                },
-                                                elevation = 2.dp,
-                                            )
-                                            .clickable {
-                                                downloadedSurahs = if (isDownloaded) downloadedSurahs - surah.number else downloadedSurahs + surah.number
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            if (isDownloaded) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Check,
-                                                    contentDescription = "Downloaded",
-                                                    tint = if (isDark) Color(0xFF93DB7A) else Color(0xFF2D6B52),
-                                                    modifier = Modifier.size(15.dp),
-                                                )
-                                                Spacer(Modifier.width(4.dp))
-                                            }
-                                            Text(
-                                                text = if (isDownloaded) "READY" else "GET",
-                                                color = if (isDownloaded) {
-                                                    if (isDark) Color(0xFF93DB7A) else Color(0xFF2D6B52)
-                                                } else {
-                                                    if (isDark) Color(0xFFB0C4B8) else Color(0xFF556C60)
-                                                },
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.Bold,
-                                            )
-                                        }
-                                    }
-                                }
+                            ClaySection(title = "Offline audio") {
+                                Text(
+                                    text = "Verses you play are saved on this phone, so they play again without " +
+                                        "internet. Each voice keeps about 50 MB, and the oldest go first. " +
+                                        "Nothing new is saved while Streaming is on.",
+                                    color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp,
+                                    modifier = Modifier.padding(vertical = 10.dp),
+                                )
                             }
                         }
                     }
@@ -2643,11 +2497,6 @@ fun <T> ClayOptionDialog(
 // ============================================================================
 // Value formatting helpers
 // ============================================================================
-
-fun approxAudioSize(verses: Int): String {
-    val mb = (verses * 0.17).coerceAtLeast(0.8)
-    return String.format(java.util.Locale.getDefault(), "%.1f MB", mb)
-}
 
 private fun amountLabel(units: Int): String = when {
     units == 1 -> "Half a page"
