@@ -2,17 +2,10 @@ package com.mosman.wird.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
@@ -41,10 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -59,16 +49,12 @@ import androidx.compose.ui.unit.sp
 import com.mosman.wird.ui.theme.SetStatusBarAppearance
 import com.mosman.wird.ui.theme.clayCard
 import com.mosman.wird.ui.theme.clayPill
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -81,7 +67,6 @@ import com.mosman.wird.audio.AudioQuality
 import com.mosman.wird.data.ReadingMode
 import com.mosman.wird.data.ThemeMode
 import com.mosman.wird.audio.AudioState
-import com.mosman.wird.audio.PortionAudio
 import com.mosman.wird.audio.Recitation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,7 +94,6 @@ import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.Scale
 import com.mosman.wird.ui.theme.WirdTheme
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** Long enough to notice and read, short enough not to feel like a splash screen. */
 private const val FIRST_RUN_CHROME_MS = 3_500L
@@ -333,220 +317,17 @@ fun TodayScreen(
         MushafRepository(context).prefetchAround(todaysPages.first())
     }
 
-    // ---- Abu Bakr al-Shatri reciting today's portion (task 9) ----
-    //
-    // PROFILE.md § 4 calls this "the lazy-day escape hatch, so the ask can drop to *just
-    // listen*", which is why it is reachable from the chrome bar rather than only from the
-    // foot: on a day reading is not going to happen, the way out must not be at the bottom
-    // of the thing you are avoiding.
-    //
-    // **Listening deliberately marks nothing.** Sacred Rule 6 says the app never lets you
-    // believe you did more than you did, and there is no LISTENED method in the day log —
-    // adding a third category is Mutalib's call, not a side effect of building playback.
-    val portionAudio = remember { PortionAudio(context) }
-    var audio by remember { mutableStateOf<AudioState>(AudioState.Idle) }
+    // ---- a reciter reading today's portion (task 9). The rules are in PageListening.kt ----
     val scope = rememberCoroutineScope()
-    var selectedReciter by remember { mutableStateOf(store.selectedReciter) }
+    val listening = remember { PageListening(context, store, scope) }
     var showReciterPicker by remember { mutableStateOf(false) }
-
-    DisposableEffect(Unit) { onDispose { portionAudio.release() } }
-
-    fun stopListening() {
-        portionAudio.stop()
-        audio = AudioState.Idle
-    }
-
-    // The repeat count lives here rather than in the player, because the bar has to draw it
-    // and Compose only redraws what it can see change.
-    var repeatEach by remember { mutableIntStateOf(1) }
-    var rangeRepeat by remember { mutableIntStateOf(1) }
     var showRangePlayDialog by remember { mutableStateOf(false) }
     var rangePlayStartVerse by remember { mutableStateOf<String?>(null) }
 
-    // What is loaded right now, so tapping a second ayah can jump rather than refetch.
-    var loaded by remember { mutableStateOf<List<String>>(emptyList()) }
+    DisposableEffect(Unit) { onDispose { listening.release() } }
 
-    /**
-     * Start listening, optionally **at a particular ayah**.
-     *
-     * ⚠ **[startAt] exists because tapping Play on an ayah started the whole portion from the
-     * top** — his report, 2026-08-19, and he is right that it is the opposite of what tapping
-     * *that* ayah means.
-     *
-     * Three cases, in the order they are cheap:
-     *  1. Already playing and the ayah is loaded — jump, no network, no delay.
-     *  2. An ayah outside today's portion — play **just that one**, because he asked for that
-     *     ayah and the surrounding ones were never today's reading.
-     *  3. Otherwise — fetch the portion and begin at that ayah.
-     */
-    var pendingListenAyahs by remember { mutableStateOf<List<String>?>(null) }
-    var pendingListenStartAt by remember { mutableStateOf<String?>(null) }
-    var showMobileAudioPrompt by remember { mutableStateOf(false) }
-    var uncachedAudioMb by remember { mutableFloatStateOf(0f) }
-
-    fun startRecitation(list: List<String>, begin: Int, rangeRepeatCount: Int = 1) {
-        scope.launch {
-            if (store.streamingAudio) {
-                audio = AudioState.Playing(
-                    verseKey = list.getOrElse(begin) { list.first() },
-                    index = begin,
-                    total = list.size,
-                    isBuffering = true,
-                    rangeCycle = 1,
-                    totalCycles = rangeRepeatCount,
-                )
-                portionAudio.repeatEach = repeatEach
-                portionAudio.repeatRange = rangeRepeatCount
-                portionAudio.playStream(
-                    verses = list,
-                    quality = audioQuality,
-                    reciter = selectedReciter,
-                    startIndex = begin,
-                    repeatRange = rangeRepeatCount,
-                    onVerse = { i ->
-                        audio = AudioState.Playing(
-                            verseKey = list[i],
-                            index = i,
-                            total = list.size,
-                            isBuffering = false,
-                            rangeCycle = portionAudio.currentCycle,
-                            totalCycles = rangeRepeatCount,
-                        )
-                    },
-                    onFinished = { audio = AudioState.Idle },
-                    onBuffering = { buffering ->
-                        val cur = audio as? AudioState.Playing
-                        if (cur != null) {
-                            audio = cur.copy(isBuffering = buffering)
-                        }
-                    },
-                )
-                return@launch
-            }
-
-            val uncachedEst = portionAudio.uncachedBytesEstimate(list, audioQuality, selectedReciter)
-            audio = AudioState.Fetching(0, list.size, 0L, uncachedEst)
-            val files = portionAudio.ensureCached(list, audioQuality, reciter = selectedReciter) { done, total, bytesDone, totalBytes ->
-                audio = AudioState.Fetching(done, total, bytesDone, totalBytes)
-            }
-            if (files == null) {
-                // Null also means "you pressed stop while this was downloading", and that
-                // is not an error to report back at someone. stopListening() has already
-                // set Idle, so only a fetch still believing it is running gets to fail.
-                if (audio is AudioState.Fetching) {
-                    audio = AudioState.Failed("Couldn't get the recitation. Check your connection.")
-                }
-                return@launch
-            }
-            portionAudio.repeatEach = repeatEach
-            portionAudio.repeatRange = rangeRepeatCount
-            portionAudio.play(
-                files = files,
-                verses = list,
-                onVerse = { i ->
-                    audio = AudioState.Playing(
-                        verseKey = list[i],
-                        index = i,
-                        total = list.size,
-                        isBuffering = false,
-                        rangeCycle = portionAudio.currentCycle,
-                        totalCycles = rangeRepeatCount,
-                    )
-                },
-                onFinished = { audio = AudioState.Idle },
-                startIndex = begin,
-                repeatRange = rangeRepeatCount,
-            )
-        }
-    }
-
-    /**
-     * Start listening, optionally **at a particular ayah**.
-     */
-    fun listen(startAt: String? = null, customVerses: List<String>? = null, rangeRepeatCount: Int = 1) {
-        // Already going: point it at the ayah instead of starting over.
-        if (customVerses == null && (audio is AudioState.Playing || audio is AudioState.Paused)) {
-            val at = loaded.indexOf(startAt)
-            if (startAt != null && at >= 0) portionAudio.goTo(at)
-            return
-        }
-        if (audio !is AudioState.Idle) { stopListening(); return }
-        scope.launch {
-            val repo = MushafRepository(context)
-
-            // When viewing a page outside today's wird (e.g. browsing a Sūrah),
-            // play the ayahs on the currently-viewed page instead of jumping to today's wird.
-            val isToday = current in todaysPages
-            val downloadAmt = store.downloadAmount
-            val verses = if (customVerses != null && customVerses.isNotEmpty()) {
-                customVerses
-            } else when (downloadAmt) {
-                "Page" -> {
-                    val layout = repo.layoutOnly(current)
-                    if (isToday && layout != null) {
-                        litFor(layout).toList()
-                    } else {
-                        layout?.glyphs?.map { it.verseKey }?.distinct() ?: emptyList()
-                    }
-                }
-                "Surah" -> {
-                    val layout = repo.layoutOnly(current)
-                    val sNum = layout?.glyphs?.firstOrNull()?.verseKey?.substringBefore(':')?.toIntOrNull()
-                        ?: com.mosman.wird.domain.SurahIndex.on(current).firstOrNull()?.number ?: 1
-                    val surah = com.mosman.wird.domain.SurahIndex.byNumber(sNum)
-                    if (surah != null) {
-                        (1..surah.verses).map { "$sNum:$it" }
-                    } else {
-                        layout?.glyphs?.map { it.verseKey }?.distinct() ?: emptyList()
-                    }
-                }
-                "Juz" -> {
-                    val jNum = repo.layoutOnly(current)?.juz ?: com.mosman.wird.domain.JuzIndex.of(current).number
-                    val juz = com.mosman.wird.domain.JuzIndex.all.firstOrNull { it.number == jNum }
-                    val nextPage = com.mosman.wird.domain.JuzIndex.all.getOrNull(jNum)?.firstPage ?: 605
-                    val startP = juz?.firstPage ?: current
-                    (startP until nextPage).flatMap { p ->
-                        repo.layoutOnly(p)?.glyphs?.map { it.verseKey } ?: emptyList()
-                    }.distinct()
-                }
-                else -> {
-                    if (isToday) {
-                        todaysPages.flatMap { p ->
-                            val layout = repo.layoutOnly(p) ?: return@flatMap emptyList()
-                            litFor(layout)
-                        }.distinct()
-                    } else {
-                        val layout = repo.layoutOnly(current)
-                        layout?.glyphs?.map { it.verseKey }?.distinct() ?: emptyList()
-                    }
-                }
-            }
-
-            if (verses.isEmpty()) {
-                audio = AudioState.Failed("Couldn't work out which ayahs to play.")
-                return@launch
-            }
-
-            // If startAt was not specified, start at the first verse of today's portion (B13)
-            val (list, begin) = com.mosman.wird.domain.buildListenQueue(verses, startAt, customVerses)
-            val effectiveStartAt = list.getOrNull(begin)
-            loaded = list
-            rangeRepeat = rangeRepeatCount
-
-            if (!store.streamingAudio) {
-                val cached = portionAudio.isCached(list, audioQuality, selectedReciter)
-                if (!cached && !com.mosman.wird.audio.isWifi(context)) {
-                    val bytes = portionAudio.uncachedBytesEstimate(list, audioQuality, selectedReciter)
-                    uncachedAudioMb = (bytes.toFloat() / (1024 * 1024)).coerceAtLeast(0.5f)
-                    pendingListenAyahs = list
-                    pendingListenStartAt = effectiveStartAt
-                    showMobileAudioPrompt = true
-                    return@launch
-                }
-            }
-
-            startRecitation(list, begin, rangeRepeatCount)
-        }
+    fun listen(startAt: String? = null) = listening.listen(audioQuality, startAt) {
+        versesToHear(MushafRepository(context), store.downloadAmount, current, todaysPages, litFor)
     }
 
     // "Play it" in the chat. It only opened this page before, and nothing played.
@@ -569,154 +350,23 @@ fun TodayScreen(
             .fillMaxSize()
             .background(LocalWirdColors.current.page),
     ) {
-        // **The controls sit over the page while something is playing, and vanish when it
-        // stops.** His ask, 2026-08-19. Drawn last so it lands above the mushaf, aligned to
-        // the bottom because that is where a thumb already is and § 5e keeps the top of the
-        // page clear of chrome.
-        ListenBar(
-            audio = audio,
-            repeatEach = repeatEach,
-            repeatRange = rangeRepeat,
-            reciter = selectedReciter,
-            onChangeReciter = { showReciterPicker = true },
-            onPlayPause = {
-                when (audio) {
-                    is AudioState.Playing -> {
-                        portionAudio.pause()
-                        (audio as AudioState.Playing).let {
-                            audio = AudioState.Paused(
-                                verseKey = it.verseKey,
-                                index = it.index,
-                                total = it.total,
-                                rangeCycle = it.rangeCycle,
-                                totalCycles = it.totalCycles,
-                            )
-                        }
-                    }
-                    is AudioState.Paused -> {
-                        portionAudio.resume()
-                        (audio as AudioState.Paused).let {
-                            audio = AudioState.Playing(
-                                verseKey = it.verseKey,
-                                index = it.index,
-                                total = it.total,
-                                isBuffering = false,
-                                rangeCycle = it.rangeCycle,
-                                totalCycles = it.totalCycles,
-                            )
-                        }
-                    }
-                    else -> Unit
-                }
-            },
-            onPrevious = { portionAudio.previous() },
-            onNext = { portionAudio.next() },
-            onRepeat = {
-                repeatEach = nextRepeat(repeatEach)
-                portionAudio.repeatEach = repeatEach
-            },
-            onRepeatRange = {
-                rangeRepeat = nextRangeRepeat(rangeRepeat)
-                portionAudio.repeatRange = rangeRepeat
-            },
-            onStop = { stopListening() },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                // You can still long-press an ayah while something is playing, and then both
-                // want the same strip of screen. The bar steps up over the toolbar rather
-                // than fighting it for the bottom edge.
-                .padding(bottom = if (selectedVerse != null) 76.dp else 16.dp, start = 16.dp, end = 16.dp)
-                .zIndex(2f),
+        AudioControls(
+            listening = listening,
+            surah = pageInfo[current]?.first?.takeIf { it.isNotEmpty() }
+                ?: com.mosman.wird.domain.SurahIndex.on(current).firstOrNull()?.name.orEmpty(),
+            page = current,
+            offToday = current !in todaysPages,
+            chromeShown = chromeShown,
+            recording = recording,
+            // You can still long-press an ayah while something is playing, and then both
+            // want the same strip of screen. The bar steps up over the toolbar rather
+            // than fighting it for the bottom edge.
+            aboveToolbar = selectedVerse != null,
+            showReciterPicker = showReciterPicker,
+            onShowReciterPicker = { showReciterPicker = it },
+            onPlay = { listen() },
+            onManageOfflineVoices = { onOpenSettings?.invoke(SettingsSubScreen.AUDIO_MANAGER, null) },
         )
-
-        // Floating audio player dock when chrome is shown and audio is idle
-        val currentSurah = remember(current, pageInfo[current]) {
-            pageInfo[current]?.first?.takeIf { it.isNotEmpty() }
-                ?: com.mosman.wird.domain.SurahIndex.on(current).firstOrNull()?.name.orEmpty()
-        }
-        AnimatedVisibility(
-            visible = chromeShown && !recording && (audio is AudioState.Idle || audio is AudioState.Failed),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .padding(bottom = if (selectedVerse != null) 76.dp else 16.dp, start = 16.dp, end = 16.dp)
-                .zIndex(2f),
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-        ) {
-            AudioDockIdle(
-                surah = currentSurah,
-                page = current,
-                offToday = current !in todaysPages,
-                reciter = selectedReciter,
-                isMenuOpen = showReciterPicker,
-                onPlay = { listen() },
-                onChangeReciter = { showReciterPicker = !showReciterPicker },
-            )
-        }
-
-        // Floating audio player dock when downloading recitation
-        AnimatedVisibility(
-            visible = !recording && audio is AudioState.Fetching,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .padding(bottom = if (selectedVerse != null) 76.dp else 16.dp, start = 16.dp, end = 16.dp)
-                .zIndex(3f),
-            enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-        ) {
-            (audio as? AudioState.Fetching)?.let { fetching ->
-                AudioDockDownloading(
-                    audio = fetching,
-                    onCancel = { stopListening() },
-                )
-            }
-        }
-
-        // Anchored Reciter Pop-Down Menu above audio dock
-        AnimatedVisibility(
-            visible = showReciterPicker,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
-                .padding(bottom = if (selectedVerse != null) 140.dp else 80.dp, start = 16.dp, end = 16.dp)
-                .zIndex(10f),
-            enter = fadeIn() + slideInVertically { it / 2 },
-            exit = fadeOut() + slideOutVertically { it / 2 },
-        ) {
-            ReciterPopDownMenu(
-                selected = selectedReciter,
-                onSelect = { chosen ->
-                    selectedReciter = chosen
-                    store.selectedReciter = chosen
-                    showReciterPicker = false
-                    if (audio is AudioState.Playing || audio is AudioState.Paused) {
-                        stopListening()
-                    }
-                },
-                onDismiss = { showReciterPicker = false },
-                onManageOfflineVoices = {
-                    showReciterPicker = false
-                    onOpenSettings?.invoke(SettingsSubScreen.AUDIO_MANAGER, null)
-                },
-            )
-        }
-
-        if (showReciterPicker) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(9f)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = { showReciterPicker = false },
-                    ),
-            )
-        }
-
 
         // **Two ways to read the same page, and the mushaf is the default every time.**
         // section 5z: the translation is a separate mode rather than English poured between
@@ -751,15 +401,18 @@ fun TodayScreen(
             lit = litFor,
             // Only while it is actually playing. A download in progress marks nothing —
             // the page should not start rearranging itself before you hear anything.
-            reciting = (audio as? AudioState.Playing)?.verseKey,
+            reciting = (listening.audio as? AudioState.Playing)?.verseKey,
             review = reviewVerses,
             selected = selectedVerse,
-            selectedVerses = if (rangeRepeat > 1 && (audio is AudioState.Playing || audio is AudioState.Paused)) loaded.toSet() else emptySet(),
+            selectedVerses = if (listening.repeatRange > 1 && listening.isGoing) listening.loaded.toSet() else emptySet(),
             // Long-press selects; a plain tap still belongs to the background handler that
             // shows the chrome, so selecting cannot be done by accident while reading.
             onWordLongPress = { key ->
-                selectedVerse = if (selectedVerse == key) null else key
-                chromeShown = false
+                // Not while recording: the toolbar plays sound, which the microphone would keep.
+                if (!recording) {
+                    selectedVerse = if (selectedVerse == key) null else key
+                    chromeShown = false
+                }
             },
             footer = { page ->
                 // Only under today's reading. On a page you are browsing there is nothing
@@ -775,6 +428,9 @@ fun TodayScreen(
                         problem = problem,
                         onStartRecording = {
                             problem = null
+                            // Or the microphone hears the reciter, and that is kept as theirs.
+                            listening.stop()
+                            selectedVerse = null
                             if (recitation.start(audioFile())) {
                                 recording = true
                             } else {
@@ -788,7 +444,7 @@ fun TodayScreen(
                         onTap = { onDone(com.mosman.wird.domain.Method.TAPPED, null) },
                         onPlay = { recitation.play(audioFile()) },
                         onUndo = onUndo,
-                        audio = audio,
+                        audio = listening.audio,
                         onListen = { listen() },
                         page = page.page,
                         ayahCount = page.ayahCount(litFor(page)),
@@ -858,12 +514,12 @@ fun TodayScreen(
                 onBrowseSurahs = onBrowseSurahs,
                 onSettings = { chromeShown = false; onSettings() },
                 onSearch = onSearch?.let { action -> { chromeShown = false; action() } },
-                audio = audio,
+                audio = listening.audio,
                 // The bar stays up while it plays. It is the only stop control, and a
                 // stop button that vanishes the moment you use it is how you end up
                 // tapping the page trying to find it again.
                 onListen = { listen() },
-                reciter = selectedReciter,
+                reciter = listening.reciter,
                 onChangeReciter = { showReciterPicker = true },
                 dark = dark,
                 onNightMode = onNightMode,
@@ -1006,28 +662,14 @@ fun TodayScreen(
         )
     }
 
-    if (showMobileAudioPrompt) {
+    listening.waiting?.let { asked ->
         ClayConfirmDialog(
             title = "Download Reciter Audio?",
-            message = "You are on mobile data. Download recitation (~${String.format(java.util.Locale.US, "%.1f", uncachedAudioMb)} MB) by $selectedReciter?",
+            message = "You are on mobile data. Download recitation (~${String.format(java.util.Locale.US, "%.1f", asked.megabytes)} MB) by ${listening.reciter}?",
             confirmLabel = "Download with data",
             cancelLabel = "Wait for Wi-Fi",
-            onConfirm = {
-                showMobileAudioPrompt = false
-                val toPlay = pendingListenAyahs
-                val start = pendingListenStartAt
-                pendingListenAyahs = null
-                pendingListenStartAt = null
-                if (toPlay != null) {
-                    val begin = if (start != null) toPlay.indexOf(start).coerceAtLeast(0) else 0
-                    startRecitation(toPlay, begin, rangeRepeat)
-                }
-            },
-            onDismiss = {
-                showMobileAudioPrompt = false
-                pendingListenAyahs = null
-                pendingListenStartAt = null
-            },
+            onConfirm = { listening.answerDataQuestion(download = true) },
+            onDismiss = { listening.answerDataQuestion(download = false) },
         )
     }
 
@@ -1066,14 +708,7 @@ fun TodayScreen(
                 onPlayRange = { verses, repeatRangeCount, repeatEachCount ->
                     showRangePlayDialog = false
                     rangePlayStartVerse = null
-                    repeatEach = repeatEachCount
-                    portionAudio.repeatEach = repeatEachCount
-                    rangeRepeat = repeatRangeCount
-                    listen(
-                        startAt = verses.firstOrNull(),
-                        customVerses = verses,
-                        rangeRepeatCount = repeatRangeCount,
-                    )
+                    listening.playRange(verses, repeatRangeCount, repeatEachCount, audioQuality)
                 },
             )
         }
@@ -1372,378 +1007,6 @@ private fun ReturnToWirdTopBanner(
 }
 
 /**
- * Floating Audio Dock shown when chrome is open and audio is idle.
- */
-@Composable
-private fun AudioDockIdle(
-    surah: String,
-    onPlay: () -> Unit,
-    onChangeReciter: () -> Unit,
-    modifier: Modifier = Modifier,
-    page: Int = 1,
-    offToday: Boolean = false,
-    reciter: String = "Abu Bakr al-Shatri",
-    isMenuOpen: Boolean = false,
-) {
-    val colors = LocalWirdColors.current
-    val isDark = colors.isDark
-
-    // Smoothly animate arrow rotation (0° = pointing down, 180° = pointing upwards)
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (isMenuOpen) 180f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "reciterArrowRotation",
-    )
-    // Smoothly animate arrow moving upwards when menu opens
-    val arrowOffsetY by animateDpAsState(
-        targetValue = if (isMenuOpen) (-2.5).dp else 0.dp,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "reciterArrowOffsetY",
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clayCard(
-                shape = RoundedCornerShape(16.dp),
-                backgroundColor = if (isDark) Color(0xFF1F2026) else Color(0xFFF9F6EE),
-                elevation = 4.dp,
-                highlightColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.6f),
-                shadowColor = Color.Black.copy(alpha = 0.25f),
-                strokeWidth = 1.dp,
-            )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                // Play circular button
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clayPill(
-                            shape = CircleShape,
-                            backgroundColor = colors.accent,
-                            elevation = 2.dp,
-                        )
-                        .clickable(onClick = onPlay),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.PlayArrow,
-                        contentDescription = "Play recitation",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onChangeReciter),
-                ) {
-                    Text(
-                        text = reciter,
-                        color = colors.textPrimary,
-                        style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (offToday) {
-                            if (surah.isNotEmpty()) "Reciting Surah $surah · Page $page" else "Reciting Page $page"
-                        } else {
-                            if (surah.isNotEmpty()) "Reciting Surah $surah (Today's Wird)" else "Reciting Today's Wird"
-                        },
-                        color = colors.textSecondary,
-                        style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            Spacer(Modifier.width(8.dp))
-
-            // Dropdown chevron arrow on the right with smooth flip and upward animation
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clayPill(
-                        shape = CircleShape,
-                        backgroundColor = if (isDark) Color(0xFF282932) else Color(0xFFEDE7DA),
-                        elevation = 1.dp,
-                    )
-                    .clickable(onClick = onChangeReciter),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (isMenuOpen) "Close reciter menu" else "Select reciter",
-                    tint = colors.accent,
-                    modifier = Modifier
-                        .size(20.dp)
-                        .offset { IntOffset(0, arrowOffsetY.roundToPx()) }
-                        .rotate(arrowRotation),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Modern downloading dock showing real-time megabytes progress and cancel button.
- */
-@Composable
-private fun AudioDockDownloading(
-    audio: AudioState.Fetching,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalWirdColors.current
-    val isDark = colors.isDark
-
-    val progress = if (audio.totalBytes > 0) {
-        (audio.bytesDownloaded.toFloat() / audio.totalBytes).coerceIn(0.04f, 1f)
-    } else if (audio.total > 0) {
-        (audio.done.toFloat() / audio.total).coerceIn(0.04f, 1f)
-    } else {
-        0.04f
-    }
-
-    val mbDone = String.format(java.util.Locale.US, "%.1f", audio.bytesDownloaded.toFloat() / (1024 * 1024))
-    val mbTotal = String.format(java.util.Locale.US, "%.1f", audio.totalBytes.toFloat() / (1024 * 1024))
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clayCard(
-                shape = RoundedCornerShape(18.dp),
-                backgroundColor = if (isDark) Color(0xFF1F2026) else Color(0xFFF9F6EE),
-                elevation = 4.dp,
-                highlightColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.6f),
-                shadowColor = Color.Black.copy(alpha = 0.25f),
-                strokeWidth = 1.dp,
-            )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f),
-                ) {
-                    // "X" Cancel Button
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clayPill(
-                                shape = CircleShape,
-                                backgroundColor = if (isDark) Color(0xFF282932) else Color(0xFFEDE7DA),
-                                elevation = 1.dp,
-                            )
-                            .clickable(onClick = onCancel),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Cancel download",
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(17.dp),
-                        )
-                    }
-
-                    Column {
-                        Text(
-                            text = "Downloading recitation…",
-                            color = colors.textPrimary,
-                            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold),
-                        )
-                        Text(
-                            text = if (audio.totalBytes > 0) "$mbDone MB / $mbTotal MB" else "$mbDone MB",
-                            color = colors.textSecondary,
-                            style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Determinate Progress Bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(if (isDark) Color(0xFF282932) else Color(0xFFE2DDD2)),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction = progress)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(colors.accent),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Anchored Pop-Down Reciter Menu card.
- */
-@Composable
-private fun ReciterPopDownMenu(
-    selected: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    onManageOfflineVoices: () -> Unit = {},
-) {
-    val colors = LocalWirdColors.current
-    val isDark = colors.isDark
-    val reciters = listOf(
-        DialogOption("Abu Bakr al-Shatri", "Abu Bakr al-Shatri", "Murattal · Hafs an Asim (Default)"),
-        DialogOption("Mishary Rashid Alafasy", "Mishary Rashid Alafasy", "Murattal · Melodic & Clear"),
-        DialogOption("Mahmoud Khalil Al-Husary", "Mahmoud Khalil Al-Husary", "Murattal · Master of Tajweed"),
-        DialogOption("Abdul Basit Abdul Samad", "Abdul Basit Abdul Samad", "Murattal · Celebrated Egyptian Reciter"),
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clayCard(
-                shape = RoundedCornerShape(20.dp),
-                backgroundColor = if (isDark) Color(0xFF1F2026) else Color(0xFFFFFFFF),
-                elevation = 8.dp,
-                highlightColor = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.85f),
-                shadowColor = Color.Black.copy(alpha = 0.35f),
-                strokeWidth = 1.dp,
-            )
-            .padding(12.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "SELECT RECITER",
-                    color = colors.textSecondary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.sp,
-                )
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(24.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(4.dp))
-
-            reciters.forEach { option ->
-                val isSelected = option.value == selected
-                val itemBg = if (isSelected) {
-                    if (isDark) Color(0xFF1A3828) else Color(0xFFEDF5F0)
-                } else {
-                    Color.Transparent
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(itemBg)
-                        .clickable { onSelect(option.value) }
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = option.title,
-                            color = if (isSelected) colors.accent else colors.textPrimary,
-                            fontSize = 13.5.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        )
-                        option.description.let {
-                            Text(
-                                text = it,
-                                color = colors.textSecondary,
-                                fontSize = 11.sp,
-                            )
-                        }
-                    }
-
-                    if (isSelected) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = "Selected",
-                            tint = colors.accent,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(6.dp))
-            HorizontalDivider(color = colors.hairline, thickness = 0.5.dp)
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable {
-                        onDismiss()
-                        onManageOfflineVoices()
-                    }
-                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "Download 114 Sūrahs offline",
-                    color = colors.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    text = "Audio Manager →",
-                    color = colors.accent,
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-    }
-}
-
-/**
  * Tactile Clay Confirmation Dialog for mobile data audio download prompt.
  */
 @Composable
@@ -2028,7 +1291,6 @@ private fun HamburgerIcon(
         drawLine(tint, Offset(startX, h * 0.72f), Offset(endX, h * 0.72f), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
-
 
 /** Streak, total days, and aloud ratio synchronized with the home screen stats. */
 private fun streakLine(p: com.mosman.wird.domain.Progress): String {
@@ -2328,4 +1590,3 @@ private fun TranslationCheckboxRow(
         )
     }
 }
-
