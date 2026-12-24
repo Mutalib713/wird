@@ -10,8 +10,7 @@ import androidx.core.app.NotificationCompat
 import com.mosman.wird.MainActivity
 import com.mosman.wird.R
 import com.mosman.wird.data.WirdStore
-import com.mosman.wird.domain.assignmentOn
-import com.mosman.wird.domain.title
+import com.mosman.wird.domain.reminderText
 import java.time.LocalDate
 
 /** Fires when the alarm goes off, and posts the notification. */
@@ -86,16 +85,7 @@ class NudgeReceiver : BroadcastReceiver() {
         // The same portion Home shows: this track's position, its weekday plan and its
         // direction. It used to ignore the direction, so a back-to-front track was told the
         // wrong page.
-        val assignment = track.assignmentOn(today)
-        val pageSpan = if (assignment.startPage == assignment.endPage) {
-            "Page ${assignment.startPage}"
-        } else {
-            "Pages ${assignment.startPage}–${assignment.endPage}"
-        }
-
-        // Today's verses only: a half-page portion used to be announced as the whole page.
-        val start = track.startVerseSurah?.let { s -> track.startVerseAyah?.let { a -> s to a } }
-        val contentText = "Time to recite ${assignment.title(start)} · $pageSpan"
+        val contentText = track.reminderText(today)
 
         // Each track's own number, and request codes built from it: with shared codes, a second
         // track's notification rewrote the first one's tap and reply buttons to its own track.

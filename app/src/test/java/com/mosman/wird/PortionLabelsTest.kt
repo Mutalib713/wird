@@ -8,11 +8,13 @@ import com.mosman.wird.domain.assignPortion
 import com.mosman.wird.domain.daysLabel
 import com.mosman.wird.domain.doneTodayLabel
 import com.mosman.wird.domain.estimatedMinutes
+import com.mosman.wird.domain.reminderText
 import com.mosman.wird.domain.title
 import com.mosman.wird.domain.verseAssignment
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.DayOfWeek
+import java.time.LocalDate
 
 /** How a portion and a track are described on Home, the track cards and the reminder. */
 class PortionLabelsTest {
@@ -72,6 +74,17 @@ class PortionLabelsTest {
             activeDays = setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
         )
         assertEquals("10 verses" to "Sat–Sun", weekend.amountLabel() to weekend.daysLabel())
+    }
+
+    @Test
+    fun the_reminder_names_the_whole_portion() {
+        val twoPages = ReadingTrack(id = "t", name = "T", positionUnit = 603 * Mushaf.UNITS_PER_PAGE, dailyUnits = 2)
+        val day = LocalDate.of(2026, 10, 12)
+        assertEquals("Time to recite Al-Ikhlas 1 – An-Nas 6 · Page 604", twoPages.reminderText(day))
+        assertEquals(
+            "Time to recite Al-Kahf 10–12 · Page 294",
+            twoPages.copy(customTargetVerses = 3, startVerseSurah = 18, startVerseAyah = 10).reminderText(day),
+        )
     }
 
     @Test

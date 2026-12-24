@@ -205,8 +205,9 @@ internal fun ReadingSettings(
                         Slider(
                             value = ayahTextSize.toFloat(),
                             onValueChange = {
-                                onAyahTextSizeChange(it.toInt())
-                                store.ayahTextSize = ayahTextSize
+                                val size = it.toInt()
+                                onAyahTextSizeChange(size)
+                                store.ayahTextSize = size
                             },
                             valueRange = 18f..32f,
                             steps = 13,

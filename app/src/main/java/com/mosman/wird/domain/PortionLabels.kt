@@ -1,5 +1,6 @@
 package com.mosman.wird.domain
 
+import java.time.LocalDate
 import kotlin.math.ceil
 
 /*
@@ -56,6 +57,18 @@ fun doneTodayLabel(done: Int, due: Int): String = when (due) {
     0 -> "Nothing due today"
     1 -> "$done of 1 track done today"
     else -> "$done of $due tracks done today"
+}
+
+/** What the reminder says. The reminder settings show the same words as a preview. */
+fun ReadingTrack.reminderText(today: LocalDate): String {
+    val portion = assignmentOn(today)
+    val start = startVerseSurah?.let { s -> startVerseAyah?.let { a -> s to a } }
+    val pages = if (portion.startPage == portion.endPage) {
+        "Page ${portion.startPage}"
+    } else {
+        "Pages ${portion.startPage}–${portion.endPage}"
+    }
+    return "Time to recite ${portion.title(start)} · $pages"
 }
 
 private fun versesLabel(count: Int) = if (count == 1) "1 verse" else "$count verses"

@@ -44,13 +44,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.mosman.wird.data.decodeSchedule
 import com.mosman.wird.domain.Mushaf
-import com.mosman.wird.domain.assignmentOn
-import com.mosman.wird.domain.ayahRangeIn
+import com.mosman.wird.domain.reminderText
 import com.mosman.wird.domain.repeatLabel
 import com.mosman.wird.domain.NudgeSchedule
 import com.mosman.wird.domain.Prayer
 import com.mosman.wird.domain.ReadingTrack
-import com.mosman.wird.domain.SurahIndex
 import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.clayCard
 import com.mosman.wird.ui.theme.clayPill
@@ -964,19 +962,7 @@ fun AdvancedReminderDialog(
                         )
                         Spacer(Modifier.height(6.dp))
 
-                        val trackPage = currentTrack.pageNumber
-                        val surahs = remember(trackPage) { SurahIndex.on(trackPage) }
-                        val primarySurah = surahs.firstOrNull() ?: SurahIndex.on(1).first()
-                        // The same text the real notification will show: today's verses only.
-                        val ayahRange = remember(currentTrack, primarySurah) {
-                            val start = currentTrack.startVerseSurah?.let { s -> currentTrack.startVerseAyah?.let { a -> s to a } }
-                            currentTrack.assignmentOn(java.time.LocalDate.now()).ayahRangeIn(primarySurah.number, start)
-                        }
-                        val recitationPortionText = if (ayahRange != null) {
-                            "Time to recite ${primarySurah.name} ($ayahRange) · Page $trackPage"
-                        } else {
-                            "Time to recite ${primarySurah.name} · Page $trackPage"
-                        }
+                        val recitationPortionText = remember(currentTrack) { currentTrack.reminderText(java.time.LocalDate.now()) }
 
                         Box(
                             modifier = Modifier
