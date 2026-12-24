@@ -11,20 +11,24 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,472 +36,312 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.sin
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 
-/**
- * Interactive Feature Spotlight Coachmark Tour with Curly Thought-Map Arrow Callouts.
- *
- * Implements the user's approved reference visual:
- * - Playful, hand-drawn style curly loop arrow pointing directly at each feature.
- * - Callout text sits directly adjacent to where it is pointing (close by, 40-70dp).
- * - Spotlight cutout in the dark scrim so the target feature shines through with full clarity.
- * - Floating text directly on the scrim (no heavy card container / box).
- * - Vibrant pill button ("Next" / "Okay, I got it") + skip option.
- * - Zero emoji clutter (Sacred Rule 9).
+/*
+ * The first-run tour of Home: one thing lit at a time, with a curly arrow and a few words beside it
+ * (Mutalib's reference picture). No card behind the words, and no emoji (Sacred Rule 6).
  */
+
+private class TourStep(
+    val spot: TourSpot,
+    val title: String,
+    val description: String,
+    val cornerRadius: Dp,
+    /** What Home scrolls to first. Null keeps Home at the top. */
+    val scrollTo: TourSpot? = null,
+)
+
+private val STEPS = listOf(
+    TourStep(
+        spot = TourSpot.PORTION,
+        title = "Your Daily Portion",
+        description = "Today's verses from your track. Read them, then tap Mark Done, or recite them out loud.",
+        cornerRadius = 24.dp,
+        scrollTo = TourSpot.PORTION,
+    ),
+    TourStep(
+        spot = TourSpot.RECITE,
+        title = "Recite & Verify",
+        description = "Read aloud from the page or from memory. Wird listens on your phone and marks any verse that may need another look. It works offline after a one-time download.",
+        cornerRadius = 30.dp,
+        scrollTo = TourSpot.PORTION,
+    ),
+    TourStep(
+        spot = TourSpot.TRACK,
+        title = "Reading Tracks",
+        description = "Keep more than one goal, each with its own days, amount and reminder. Tap here to switch tracks.",
+        cornerRadius = 30.dp,
+    ),
+    TourStep(
+        spot = TourSpot.COMPANION,
+        title = "The Companion",
+        description = "Ask what an ayah means, change your plan in plain words, or pause while you travel. Tafsir needs internet.",
+        cornerRadius = 22.dp,
+    ),
+    TourStep(
+        spot = TourSpot.TABS,
+        title = "Home, Qur'an, Companion and Wird",
+        description = "Home has today's portion. Qur'an opens the whole Qur'an to read freely. Wird shows your tracks, past days and recordings.",
+        cornerRadius = 38.dp,
+    ),
+)
+
+private val CORAL = Color(0xFFFB7185)
+private val SOFT_ROSE = Color(0xFFFECDD3)
+private val SCRIM = Color(0xD907140D)
+
+/** Space between the highlight and the thing inside it. */
+private val HIGHLIGHT_MARGIN = 6.dp
+
+/** Room for the arrow, between the highlight and the words. */
+private val ARROW_GAP = 62.dp
+
+/** [spots] must be the ones Home and the tab bar report to, and [homeScroll] the one Home scrolls by. */
 @Composable
 fun ToolkitSpotlightOverlay(
+    spots: TourSpots,
+    homeScroll: ScrollState,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    onStepChanged: (Int) -> Unit = {},
 ) {
     var stepIndex by remember { mutableIntStateOf(0) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var calloutHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val safeTop = WindowInsets.systemBars.getTop(density) + with(density) { 12.dp.toPx() }
+    val safeInset = WindowInsets.systemBars.getBottom(density) + with(density) { 12.dp.toPx() }
 
     LaunchedEffect(stepIndex) {
-        onStepChanged(stepIndex)
+        val target = STEPS[stepIndex].scrollTo
+        val top = target?.let { snapshotFlow { spots[it] }.filterNotNull().first().top }
+        homeScroll.animateScrollTo(if (top == null) 0 else (homeScroll.value + top - safeTop).roundToInt())
     }
 
-    val coral = Color(0xFFFB7185) // Reference warm coral/rose accent
-    val textTint = Color(0xFFFECDD3) // Soft rose description text
-
-    // Pulsing aura animation for the spotlight indicator
-    val transition = rememberInfiniteTransition(label = "spotlight_pulse")
-    val pulseAlpha by transition.animateFloat(
+    val pulseAlpha by rememberInfiniteTransition(label = "spotlight_pulse").animateFloat(
         initialValue = 0.55f,
         targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse,
-        ),
+        animationSpec = infiniteRepeatable(animation = tween(900), repeatMode = RepeatMode.Reverse),
         label = "pulse_alpha",
     )
 
-    // Exact focal anchor points measured live on physical Pixel 6 Pro
-    val steps = remember {
-        listOf(
-            // 1. Daily Portion Card (Full Section)
-            SpotlightStep(
-                title = "Your Daily Portion",
-                description = "Today's verses from your track. Read them, then tap Mark Done, or recite them out loud.",
-                accentColor = coral,
-                cutoutLeft = 16.dp,
-                cutoutTop = 254.dp,
-                cutoutRight = 395.dp,
-                cutoutBottom = 633.dp,
-                cornerRadius = 24.dp,
-                targetX = 206.dp,
-                targetY = 633.dp,
-                arrowStartX = 206.dp,
-                arrowStartY = 695.dp,
-                pointingUp = true,
-                textTop = 700.dp,
-            ),
-            // 2. Offline Voice Auditor (Recite Button)
-            SpotlightStep(
-                title = "Recite & Review",
-                description = "Read aloud from the page or from memory. Wird listens on your phone and marks any verse that may need another look. It works offline after a one-time download.",
-                accentColor = coral,
-                cutoutLeft = 28.dp,
-                cutoutTop = 472.dp,
-                cutoutRight = 114.dp,
-                cutoutBottom = 572.dp,
-                cornerRadius = 18.dp,
-                targetX = 71.dp,
-                targetY = 572.dp,
-                arrowStartX = 120.dp,
-                arrowStartY = 640.dp,
-                pointingUp = true,
-                textTop = 645.dp,
-            ),
-            // 3. Reading Tracks & Schedules (Track Pill in header)
-            SpotlightStep(
-                title = "Reading Tracks",
-                description = "Keep more than one goal, each with its own days, amount and reminder. Tap here to switch tracks.",
-                accentColor = coral,
-                cutoutLeft = 180.dp,
-                cutoutTop = 46.dp,
-                cutoutRight = 350.dp,
-                cutoutBottom = 90.dp,
-                cornerRadius = 999.dp,
-                targetX = 265.dp,
-                targetY = 90.dp,
-                arrowStartX = 265.dp,
-                arrowStartY = 150.dp,
-                pointingUp = true,
-                textTop = 155.dp,
-            ),
-            // 4. The Companion (Today's Check-in Card - auto-scrolled into view)
-            SpotlightStep(
-                title = "The Companion",
-                description = "Ask what an ayah means, change your plan in plain words, or pause while you travel. Tafsir needs internet.",
-                accentColor = coral,
-                cutoutLeft = 16.dp,
-                cutoutTop = 140.dp,
-                cutoutRight = 395.dp,
-                cutoutBottom = 335.dp,
-                cornerRadius = 24.dp,
-                targetX = 206.dp,
-                targetY = 335.dp,
-                arrowStartX = 206.dp,
-                arrowStartY = 415.dp,
-                pointingUp = true,
-                textTop = 430.dp,
-            ),
-            // 6. Floating Navigation Dock (Bottom Capsule)
-            SpotlightStep(
-                title = "Home, Sūrahs and History",
-                description = "Home has today's portion. Sūrahs opens the whole Qur'an to read freely. History shows your past days and recordings.",
-                accentColor = coral,
-                cutoutLeft = 24.dp,
-                cutoutTop = 778.dp,
-                cutoutRight = 388.dp,
-                cutoutBottom = 852.dp,
-                cornerRadius = 999.dp,
-                targetX = 206.dp,
-                targetY = 778.dp,
-                arrowStartX = 206.dp,
-                arrowStartY = 720.dp,
-                pointingUp = false,
-                textTop = 530.dp,
-            ),
-        )
-    }
+    fun highlightOf(step: TourStep): Rect? =
+        spots[step.spot]?.translate(-origin)?.inflate(with(density) { HIGHLIGHT_MARGIN.toPx() })
 
-    // Full screen overlay consuming taps
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            // Taps must not reach the screen underneath.
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { /* consume background taps */ },
+                onClick = {},
             ),
     ) {
-        val step = steps[stepIndex]
+        val safeBottom = constraints.maxHeight - safeInset
+        fun placeFor(highlight: Rect, height: Int) = placeCallout(
+            highlight.top, highlight.bottom, height.toFloat(), safeTop, safeBottom,
+            gap = with(density) { ARROW_GAP.toPx() },
+        )
 
-        // 1. Full-screen Canvas with Offscreen Compositing for Scrim + Spotlight Cutout + Curly Arrow
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
-        ) {
-            // A. Dark translucent scrim (85% opacity dark emerald)
-            drawRect(color = Color(0xD907140D))
+        val step = STEPS[stepIndex]
+        val highlight = highlightOf(step)
+        Spotlight(
+            highlight = highlight,
+            cornerRadius = step.cornerRadius,
+            callout = highlight?.let { placeFor(it, calloutHeight) },
+            calloutHeight = calloutHeight,
+            pulseAlpha = pulseAlpha,
+        )
 
-            // B. Spotlight Cutout Hole - punched through scrim so feature shines bright
-            val cutoutWidth = (step.cutoutRight - step.cutoutLeft).toPx()
-            val cutoutHeight = (step.cutoutBottom - step.cutoutTop).toPx()
-            val cRadius = step.cornerRadius.toPx()
-
-            drawRoundRect(
-                color = Color.Black,
-                topLeft = Offset(step.cutoutLeft.toPx(), step.cutoutTop.toPx()),
-                size = Size(cutoutWidth, cutoutHeight),
-                cornerRadius = CornerRadius(cRadius, cRadius),
-                blendMode = BlendMode.Clear,
-            )
-
-            // C. Highlight Border around cutout hole
-            drawRoundRect(
-                color = step.accentColor.copy(alpha = 0.85f * pulseAlpha),
-                topLeft = Offset(step.cutoutLeft.toPx(), step.cutoutTop.toPx()),
-                size = Size(cutoutWidth, cutoutHeight),
-                cornerRadius = CornerRadius(cRadius, cRadius),
-                style = Stroke(width = 2.dp.toPx()),
-            )
-
-            // D. Curly Thought-Map Arrow with loop
-            drawCurlyArrow(
-                start = Offset(step.arrowStartX.toPx(), step.arrowStartY.toPx()),
-                target = Offset(step.targetX.toPx(), step.targetY.toPx()),
-                pointingUp = step.pointingUp,
-                color = step.accentColor,
-                strokeWidth = 2.8.dp.toPx(),
-                pulseAlpha = pulseAlpha,
-            )
-        }
-
-        // 2. Floating Callout Text & Action Buttons (Adjacent to feature, no box container)
         AnimatedContent(
             targetState = stepIndex,
             transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
             label = "tour_step",
             modifier = Modifier.fillMaxSize(),
-        ) { targetIndex ->
-            val currentStep = steps[targetIndex]
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+        ) { index ->
+            Box(modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
+                TourCallout(
+                    index = index,
+                    onBack = { stepIndex-- },
+                    onNext = { if (stepIndex < STEPS.lastIndex) stepIndex++ else onDismiss() },
+                    onSkip = onDismiss,
                     modifier = Modifier
-                        .offset(y = currentStep.textTop)
-                        .fillMaxWidth(),
-                ) {
-                    // Title (Bold white)
-                    Text(
-                        text = currentStep.title,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        textAlign = TextAlign.Center,
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // Description (Soft rose/coral tint, close to feature)
-                    Text(
-                        text = currentStep.description,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = textTint,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                    )
-
-                    Spacer(Modifier.height(18.dp))
-
-                    // Action Buttons Row: [Back] (if > 0) + [Next / Okay, I got it]
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (targetIndex > 0) {
-                            OutlinedButton(
-                                onClick = { stepIndex-- },
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = Color(0xFFCBD5E1),
-                                ),
-                                border = BorderStroke(1.dp, Color(0xFF475569)),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.height(44.dp),
-                            ) {
-                                Text(
-                                    text = "Back",
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 14.sp,
-                                )
-                            }
-                            Spacer(Modifier.width(10.dp))
+                        .offset {
+                            val top = highlightOf(STEPS[index])?.let { placeFor(it, calloutHeight).top }
+                            IntOffset(0, (top ?: safeTop).roundToInt())
                         }
-
-                        Button(
-                            onClick = {
-                                if (stepIndex < steps.lastIndex) {
-                                    stepIndex++
-                                } else {
-                                    onDismiss()
-                                }
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = currentStep.accentColor,
-                                contentColor = Color.White,
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.height(44.dp),
-                        ) {
-                            Text(
-                                text = if (targetIndex == steps.lastIndex) "Okay, I got it" else "Next",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Dots progress & Skip
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        for (i in steps.indices) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(horizontal = 3.dp)
-                                    .size(if (i == targetIndex) 7.dp else 4.5.dp)
-                                    .background(
-                                        color = if (i == targetIndex) Color.White else Color.White.copy(alpha = 0.35f),
-                                        shape = CircleShape,
-                                    ),
-                            )
-                        }
-
-                        Spacer(Modifier.width(16.dp))
-
-                        Text(
-                            text = "Skip tour",
-                            color = Color(0xFFA1B8AB),
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.clickable { onDismiss() },
-                        )
-                    }
-                }
+                        .onSizeChanged { if (index == stepIndex) calloutHeight = it.height },
+                )
             }
         }
     }
 }
 
-private data class SpotlightStep(
-    val title: String,
-    val description: String,
-    val accentColor: Color,
-    val cutoutLeft: Dp,
-    val cutoutTop: Dp,
-    val cutoutRight: Dp,
-    val cutoutBottom: Dp,
-    val cornerRadius: Dp,
-    val targetX: Dp,
-    val targetY: Dp,
-    val arrowStartX: Dp,
-    val arrowStartY: Dp,
-    val pointingUp: Boolean,
-    val textTop: Dp,
-)
-
-/**
- * Draws an organic, hand-drawn style curly arrow with a loop pointing directly at [target].
- */
-private fun DrawScope.drawCurlyArrow(
-    start: Offset,
-    target: Offset,
-    pointingUp: Boolean,
-    color: Color,
-    strokeWidth: Float,
+/** The dark layer with a hole over the thing being described, and the arrow from the words to it. */
+@Composable
+private fun Spotlight(
+    highlight: Rect?,
+    cornerRadius: Dp,
+    callout: CalloutPlace?,
+    calloutHeight: Int,
     pulseAlpha: Float,
 ) {
-    val sx = start.x
-    val sy = start.y
-    val tx = target.x
-    val ty = target.y
-    val dx = tx - sx
-    val dy = ty - sy
-    val dist = hypot(dx, dy).coerceAtLeast(1f)
+    Canvas(
+        modifier = Modifier
+            .fillMaxSize()
+            // Without its own layer, clearing the hole would clear the app underneath too.
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+    ) {
+        drawRect(color = SCRIM)
+        if (highlight == null || callout == null) return@Canvas
 
-    // Unit normal vector (perpendicular to direction)
-    val nx = -dy / dist
-    val ny = dx / dist
+        val corners = CornerRadius(cornerRadius.toPx())
+        drawRoundRect(Color.Black, highlight.topLeft, highlight.size, corners, blendMode = BlendMode.Clear)
+        drawRoundRect(
+            color = CORAL.copy(alpha = 0.85f * pulseAlpha),
+            topLeft = highlight.topLeft,
+            size = highlight.size,
+            cornerRadius = corners,
+            style = Stroke(width = 2.dp.toPx()),
+        )
 
-    // Loop center at ~45% distance along the curve
-    val loopCx = sx + dx * 0.45f + nx * 8.dp.toPx()
-    val loopCy = sy + dy * 0.45f + ny * 8.dp.toPx()
-    val loopR = 11.dp.toPx()
-
-    // 1. Entry curve from start to loop entry
-    val entryX = loopCx + nx * 4.dp.toPx()
-    val entryY = loopCy + ny * 4.dp.toPx()
-    val c1X = sx + dx * 0.15f + nx * 16.dp.toPx()
-    val c1Y = sy + dy * 0.15f + ny * 16.dp.toPx()
-
-    val path = Path().apply {
-        moveTo(sx, sy)
-        quadraticTo(c1X, c1Y, entryX, entryY)
-
-        // 2. Loop curl (full 360 deg sweep)
-        val baseAngle = atan2(entryY - loopCy, entryX - loopCx)
-        val steps = 24
-        for (i in 1..steps) {
-            val t = i.toFloat() / steps
-            val angle = if (pointingUp) {
-                baseAngle + (Math.PI.toFloat() * 2.15f) * t
-            } else {
-                baseAngle - (Math.PI.toFloat() * 2.15f) * t
-            }
-            val px = loopCx + loopR * cos(angle)
-            val py = loopCy + loopR * sin(angle)
-            lineTo(px, py)
-        }
-
-        // 3. Exit curve from loop to target
-        val c2X = tx + nx * 10.dp.toPx()
-        val c2Y = ty - (dy * 0.20f)
-        quadraticTo(c2X, c2Y, tx, ty)
+        // From the middle of the words, leaning towards what they describe.
+        val from = Offset(
+            x = highlight.center.x + (size.width / 2 - highlight.center.x) * 0.4f,
+            y = if (callout.below) callout.top - 4.dp.toPx() else callout.top + calloutHeight + 4.dp.toPx(),
+        )
+        val to = Offset(highlight.center.x, if (callout.below) highlight.bottom else highlight.top)
+        // On a small screen the words may overlap the highlight, and there is nothing to bridge.
+        val room = if (callout.below) from.y - to.y else to.y - from.y
+        if (room < 24.dp.toPx()) return@Canvas
+        drawCurlyArrow(
+            start = from,
+            target = to,
+            pointingUp = callout.below,
+            color = CORAL,
+            strokeWidth = 2.8.dp.toPx(),
+            pulseAlpha = pulseAlpha,
+        )
     }
+}
 
-    // Glowing under-stroke
-    drawPath(
-        path = path,
-        color = color.copy(alpha = 0.25f * pulseAlpha),
-        style = Stroke(width = strokeWidth * 2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
-    // Core stroke
-    drawPath(
-        path = path,
-        color = color,
-        style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
+@Composable
+private fun TourCallout(
+    index: Int,
+    onBack: () -> Unit,
+    onNext: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = STEPS[index].title,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = STEPS[index].description,
+            fontSize = 13.5.sp,
+            lineHeight = 19.sp,
+            fontWeight = FontWeight.Normal,
+            color = SOFT_ROSE,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 14.dp),
+        )
+        Spacer(Modifier.height(18.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (index > 0) {
+                OutlinedButton(
+                    onClick = onBack,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFCBD5E1)),
+                    border = BorderStroke(1.dp, Color(0xFF475569)),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.height(44.dp),
+                ) {
+                    Text(text = "Back", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+            Button(
+                onClick = onNext,
+                colors = ButtonDefaults.buttonColors(containerColor = CORAL, contentColor = Color.White),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.height(44.dp),
+            ) {
+                Text(
+                    text = if (index == STEPS.lastIndex) "Okay, I got it" else "Next",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        TourProgress(index, onSkip)
+    }
+}
 
-    // Arrowhead at target
-    val c2X = tx + nx * 10.dp.toPx()
-    val c2Y = ty - (dy * 0.20f)
-    val tipDx = tx - c2X
-    val tipDy = ty - c2Y
-    val tipAngle = atan2(tipDy, tipDx)
-    val wingLen = 11.dp.toPx()
-    val wingAngle = 0.55f // ~31 degrees
-
-    val w1X = tx - wingLen * cos(tipAngle - wingAngle)
-    val w1Y = ty - wingLen * sin(tipAngle - wingAngle)
-    val w2X = tx - wingLen * cos(tipAngle + wingAngle)
-    val w2Y = ty - wingLen * sin(tipAngle + wingAngle)
-
-    drawLine(
-        color = color,
-        start = target,
-        end = Offset(w1X, w1Y),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round,
-    )
-    drawLine(
-        color = color,
-        start = target,
-        end = Offset(w2X, w2Y),
-        strokeWidth = strokeWidth,
-        cap = StrokeCap.Round,
-    )
-
-    // Focal beacon circle right at target point
-    drawCircle(
-        color = color.copy(alpha = 0.25f * pulseAlpha),
-        radius = 8.dp.toPx(),
-        center = target,
-    )
-    drawCircle(
-        color = color,
-        radius = 3.dp.toPx(),
-        center = target,
-    )
+@Composable
+private fun TourProgress(index: Int, onSkip: () -> Unit) {
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (i in STEPS.indices) {
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 3.dp)
+                    .size(if (i == index) 7.dp else 4.5.dp)
+                    .background(
+                        color = if (i == index) Color.White else Color.White.copy(alpha = 0.35f),
+                        shape = CircleShape,
+                    ),
+            )
+        }
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = "Skip tour",
+            color = Color(0xFFA1B8AB),
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.clickable { onSkip() },
+        )
+    }
 }

@@ -95,6 +95,7 @@ import com.mosman.wird.ui.RecitationsScreen
 import com.mosman.wird.ui.SettingsScreen
 import com.mosman.wird.ui.SettingsDialog
 import com.mosman.wird.ui.SettingsSubScreen
+import com.mosman.wird.ui.TourSpots
 import com.mosman.wird.ui.SurahsTab
 import com.mosman.wird.ui.WirdTab
 import com.mosman.wird.ui.WirdBottomBar
@@ -155,19 +156,8 @@ class MainActivity : ComponentActivity() {
             var theme by remember { mutableStateOf(store.themeMode) }
             var seenChrome by remember { mutableStateOf(store.hasSeenChrome) }
             var showToolkitTour by remember { mutableStateOf(!store.hasSeenToolkitTour && store.isSetUp) }
-            var tourStep by remember { mutableIntStateOf(0) }
+            val tourSpots = remember { TourSpots() }
             val homeScrollState = rememberScrollState()
-
-            LaunchedEffect(tourStep, showToolkitTour) {
-                if (showToolkitTour) {
-                    if (tourStep == 3) {
-                        homeScrollState.animateScrollTo(720)
-                    } else {
-                        homeScrollState.animateScrollTo(0)
-                    }
-                }
-            }
-            var overrideActiveTrackId by remember { mutableStateOf(overrideTrackId) }
             var schedule by remember { mutableStateOf(store.nudgeSchedule) }
             var audioQuality by remember { mutableStateOf(store.audioQuality) }
             var readerName by remember { mutableStateOf(store.readerName) }
@@ -1102,11 +1092,7 @@ class MainActivity : ComponentActivity() {
                                     settingsInitialDialog = dialog
                                     screen = Screen.SETTINGS
                                 },
-                                showToolkitTour = showToolkitTour,
-                                onDismissToolkitTour = {
-                                    store.hasSeenToolkitTour = true
-                                    showToolkitTour = false
-                                },
+                                tourSpots = tourSpots,
                                 scrollState = homeScrollState,
                                 today = today,
                             )
@@ -1227,11 +1213,11 @@ class MainActivity : ComponentActivity() {
                                     store.hasSeenToolkitTour = true
                                     showToolkitTour = false
                                 },
-                                onStepChanged = { step ->
-                                    tourStep = step
-                                },
+                            tourSpots = tourSpots,
                             )
                         }
+                                spots = tourSpots,
+                                homeScroll = homeScrollState,
                     }
                   }
                 }

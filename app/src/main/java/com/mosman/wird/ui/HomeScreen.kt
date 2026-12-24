@@ -149,8 +149,7 @@ fun HomeScreen(
     onSelectTrack: (ReadingTrack) -> Unit = {},
     onToggleScheduleMode: () -> Unit = {},
     onOpenSettings: (SettingsDialog?) -> Unit = {},
-    showToolkitTour: Boolean = false,
-    onDismissToolkitTour: () -> Unit = {},
+    tourSpots: TourSpots = remember { TourSpots() },
     scrollState: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState(),
     today: LocalDate = LocalDate.now(),
 ) {
@@ -353,7 +352,8 @@ fun HomeScreen(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(start = 16.dp, bottom = 10.dp)
-                        .height(46.dp),
+                        .height(46.dp)
+                        .tourSpot(tourSpots, TourSpot.TRACK),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -404,7 +404,7 @@ fun HomeScreen(
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = colors.card),
                     border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().tourSpot(tourSpots, TourSpot.PORTION),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         // Top row: Crescent + Title + streak pill
@@ -641,6 +641,7 @@ fun HomeScreen(
                         }
 
                         Spacer(Modifier.height(14.dp))
+                                    .tourSpot(tourSpots, TourSpot.RECITE)
 
                         // Actions row
                         Row(

@@ -49,13 +49,15 @@ enum class WirdTab(val label: String) {
 fun WirdBottomBar(
     current: WirdTab,
     onPick: (WirdTab) -> Unit,
+    tourSpots: TourSpots,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
     androidx.compose.material3.Surface(
         modifier = modifier
             .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .tourSpot(tourSpots, TourSpot.TABS),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
         color = colors.card,
         shadowElevation = 10.dp,
@@ -79,6 +81,7 @@ fun WirdBottomBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
+                        .then(if (tab == WirdTab.COMPANION) Modifier.tourSpot(tourSpots, TourSpot.COMPANION) else Modifier)
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
                         .clickable { onPick(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,
