@@ -210,6 +210,17 @@ internal fun ReadingGoalField(
     }
 }
 
+/** Ready-made reasons for a track, offered when it is made and when it is edited. */
+internal val INTENTIONS = listOf(
+    "Build a daily Qur'an habit",
+    "Read consistently",
+    "Memorize new verses",
+    "Review what I've memorized",
+    "Complete more of the Qur'an",
+    "Stay connected to the Qur'an",
+    "Personal khatmah",
+)
+
 /** Why, in the reader's own words, with a few to start from. */
 @Composable
 internal fun IntentionField(

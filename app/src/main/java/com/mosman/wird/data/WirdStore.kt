@@ -386,6 +386,16 @@ class WirdStore(
         set(value) = prefs.edit { putBoolean(KEY_SEEN_TOOLKIT_TOUR, value) }
 
     /**
+     * True from the end of setup until the app has asked for notifications and a rough location.
+     *
+     * Setup doesn't ask. It says Android will ask after the first finished day, once the reader has
+     * seen what a reminder would be for. Installs from before this never have it set.
+     */
+    var reminderPermissionsDue: Boolean
+        get() = prefs.getBoolean(KEY_REMINDER_PERMISSIONS_DUE, false)
+        set(value) = prefs.edit { putBoolean(KEY_REMINDER_PERMISSIONS_DUE, value) }
+
+    /**
      * When the reminder arrives. Defaults to thirty minutes after Maghrib.
      *
      * Stored as one short string rather than three separate keys, so a half-written
@@ -890,6 +900,7 @@ class WirdStore(
         const val KEY_ACTIVE_TRACK_ID = "active_track_id"
         const val KEY_TRACK_SCHEDULE_MODE = "track_schedule_mode"
         const val KEY_SEEN_TOOLKIT_TOUR = "seen_toolkit_tour"
+        const val KEY_REMINDER_PERMISSIONS_DUE = "reminder_permissions_due"
         const val KEY_SET_UP = "set_up"
         const val KEY_RECORDS_V3 = "records_one_copy_v3"
         const val FIELD = " | "

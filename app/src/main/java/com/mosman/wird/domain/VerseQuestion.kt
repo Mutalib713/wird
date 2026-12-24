@@ -21,6 +21,7 @@ private val POINTS_AT_VERSE =
 
 private val NUMBERED_VERSE = Regex("\\b(?:verse|ayah|aya|ayat)\\s*(\\d{1,3})\\b")
 private val ORDINAL_VERSE = Regex("(\\d{1,3})(?:st|nd|rd|th)?\\s+(?:verse|ayah)")
+private val AYAT_AL_KURSI = Regex("kurs(?:iy?|y|ee)\\b")
 private val VERSE_KEY = Regex("\\b(\\d{1,3}):(\\d{1,3})\\b")
 private val SURAH_AND_VERSE =
     Regex("\\b(?:surah|sura|chapter)\\s+(\\d{1,3})\\s*(?:verse|ayah|aya|ayat|:)\\s*(\\d{1,3})\\b")
@@ -44,6 +45,9 @@ internal fun verseQuestion(t: String, defaultSurah: Int?, defaultAyah: Int?): Co
     SURAH_AND_VERSE.find(t)?.let { m -> verseOrNull(m)?.let { return it } }
 
     if (!asking) return null
+    // Before the sūrah names and the reader's page: "ayat al-kursi" says "ayat", which used to be
+    // taken as pointing at whatever verse was open.
+    if (AYAT_AL_KURSI.containsMatchIn(t)) return CompanionAction.ExplainVerse(2, 255)
     val ayah = (NUMBERED_VERSE.find(t) ?: ORDINAL_VERSE.find(t))?.groupValues?.get(1)?.toIntOrNull()
 
     surahNamedIn(t)?.let { surah ->

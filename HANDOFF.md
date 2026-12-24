@@ -27,8 +27,8 @@ Qur'an companion app. He is a beginner developer who ships real projects but is 
 
 - **Repo:** `c:\Users\USER\MyClaudeProjects\wird`
 - **Remote:** `git@github.com:Mutalib713/wird.git` → branch `main`
-- **2026-12-24: every branch is joined into `main`** (`task-28-new-look` and `review-fixes`). GitHub's
-  default branch is still the old `master`.
+- **2026-12-24: every branch is joined into `main`** (`task-28-new-look` and `review-fixes`), and `main` is
+  GitHub's default branch. The old `master` is still there, with nothing `main` doesn't have.
 - **HEAD:** check `git log -1` — this file no longer pins a commit, because it went stale
   within days last time.
 - **⚠ The repo is PUBLIC** (confirmed 2026-10-03). Nothing personal or secret goes in any
@@ -39,17 +39,10 @@ Qur'an companion app. He is a beginner developer who ships real projects but is 
 
 ## 3. What was built recently (this multi-week session)
 
-### A. Interactive Feature Tour (`ToolkitTour.kt`, 497 lines)
-A full-screen coachmark overlay that teaches users the Home screen features:
-- **Thought-map style curly bezier arrows** — not straight lines. Organic cubic bezier
-  loop-de-loop paths drawn on Canvas.
-- **Spotlight cutout** punched with `CompositingStrategy.Offscreen` + `BlendMode.Clear`,
-  surrounded by coral glow.
-- **Floating text** positioned near each feature (not in a fixed box), with coral pill
-  action buttons ("Next", "Back", "Okay I got it").
-- **5 steps:** Portion Card → Action Tiles → Check-in → Companion Card → Numbers Card.
-- All 5 steps verified live on device with screenshots.
-- Tour is triggered from the overflow menu → "Toolkit Tour".
+### A. The app tour (`HomeTour.kt`), rebuilt 2026-12-24
+Six steps from his October design, each lighting one real thing on Home with its words on a card. It starts
+after the first-time screens, and Settings > App tour shows it again. The September tour with curly arrows is
+in Git at `5057ef9`.
 
 ### B. Tafsir Commentary in Chat (`TafsirRepository.kt` + `Companion.kt`)
 When the user taps "Tafsir & Translation" chip in the AI Companion chat:
@@ -104,7 +97,9 @@ app/src/main/java/com/mosman/wird/
 | Settings pop-ups | DailyTargetDialog, WeeklyScheduleDialog, PositionPicker, ReminderHelpDialogs |
 | Tracks | EditTrackDialog + TrackFields, TrackPositionPickerDialog, ManageTracksDialog |
 | Reminders | ReminderDialog, ReminderOptions |
-| First run | SetupScreen, ToolkitTour + TourSpots + TourArrow |
+| First run | `firstrun/`: FirstRun (the order), PhotoScreens + IntroScreens, TrackQuestions + StartQuestion + ReminderQuestion, FinishScreens, FirstRunParts + FirstRunPages (shared pieces). The answers are `domain/FirstTrack.kt` |
+| Tour | HomeTour + TourSpots |
+| Saved sūrahs | OfflineRecitations (the screen); `audio/`: RecitationDownloads (the list), RecitationDownloadService, SurahDownload (one sūrah), SavedRecitations (the files), RecitationSizes |
 
 The earlier designs no screen showed any more were deleted on 2026-12-24 at his word. They are in Git at `7a1b66c`.
 
@@ -164,14 +159,8 @@ Tasks 1-10, 18, 19, 22, 25 — all core features.
 
 ## 6. Things the next session should NOT forget
 
-0. **SetupScreen.kt is waiting to be replaced** by the new first-time experience
-   (`design-source/onboarding/IMPLEMENT.md`), so it was left out of the split. Four items in that brief need
-   Mutalib's yes.
-
-1. **The user's most recent feedback was about the ToolkitTour arrows:** he wanted
-   "thought-map style curly loop arrows pointing directly at features, descriptions close
-   to where they point." He provided a reference image (`media_1790606187452.jpg`). This
-   was implemented and verified.
+1. **The curly arrows he asked for in September were replaced by his own October design** (six images, 7
+   October). Don't bring them back unless he asks.
 
 2. **Tafsir accordion works but expand/collapse tap wasn't regression-tested** on device.
    We saw it rendered but didn't explicitly tap-test the collapse of an expanded section

@@ -92,6 +92,9 @@ class CompanionUnderstandingTest {
         listOf("Explain this ayah", "Tafsir & Translation", "what does this verse mean", "what does it mean")
             .forEach { assertEquals(it, CompanionAction.ExplainVerse(18, 10), said(it)) }
         assertEquals(CompanionAction.ExplainVerse(2, 255), said("what does 2:255 mean"))
+        // The first-time screens show this question, and "ayat" used to mean the verse on the open page.
+        assertEquals(CompanionAction.ExplainVerse(2, 255), said("What does Ayat al-Kursi mean?"))
+        assertEquals(CompanionAction.ExplainVerse(2, 255), said("explain ayatul kursiy"))
         assertEquals(CompanionAction.ExplainVerse(18, 5), said("verse 5"))
     }
 

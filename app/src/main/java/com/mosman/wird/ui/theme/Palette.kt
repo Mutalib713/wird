@@ -227,6 +227,8 @@ data class WirdColors(
     val action: Color = if (isDark) Color(0xFF397150) else Color(0xFF245847),
     /** Icons. Action green in light; in dark that green vanished into the circles, so Mutalib chose #8FA597. */
     val icon: Color = if (isDark) Color(0xFF8FA597) else Color(0xFF245847),
+    /** Progress fill and the ring around a chosen answer: the new look's --accent, both themes. */
+    val mark: Color = if (isDark) Color(0xFF8ED676) else Color(0xFF245847),
     /** Text on action button. */
     val onAction: Color = if (isDark) Color(0xFFE4E9E5) else Color(0xFFF7F5ED),
     /** Gold ornament. */

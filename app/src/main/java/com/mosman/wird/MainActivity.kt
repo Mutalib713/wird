@@ -67,6 +67,7 @@ import com.mosman.wird.data.ConversationStore
 import com.mosman.wird.data.DataOnDevice
 import com.mosman.wird.data.Export
 import com.mosman.wird.domain.Commitment
+import com.mosman.wird.domain.NudgeSchedule
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.withPlanChanges
 import com.mosman.wird.domain.verseTarget
@@ -88,7 +89,8 @@ import com.mosman.wird.ui.YourWirdTab
 import com.mosman.wird.ui.WirdSegment
 import com.mosman.wird.ui.HomeTour
 import com.mosman.wird.ui.TourSpots
-import com.mosman.wird.ui.SetupScreen
+import com.mosman.wird.ui.firstrun.FirstRun
+import com.mosman.wird.ui.firstrun.FirstStop
 import com.mosman.wird.ui.TodayScreen
 import com.mosman.wird.ui.positionLabelFor
 import com.mosman.wird.ui.theme.WirdTheme
@@ -437,6 +439,13 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            /** Asks once after setup: when the first day is finished, or a reminder is chosen before that. */
+            fun askForReminderPermissionsIfDue() {
+                if (!store.reminderPermissionsDue || schedule is NudgeSchedule.Off) return
+                store.reminderPermissionsDue = false
+                askForWhatTheReminderNeeds()
+            }
+
             LaunchedEffect(Unit) { onDevice = Export.whatIsHere(this@MainActivity) }
 
             // PLAN task 14. Logged once at launch because "is the recitation checker usable on
@@ -707,6 +716,7 @@ class MainActivity : ComponentActivity() {
                                 store.setCommitmentFor(activeTrack.id, newCommitment)
                                 store.setDeclined(activeTrack.id, null)
                                 reArm()
+                                askForReminderPermissionsIfDue()
                             }
                         }
 
@@ -764,6 +774,7 @@ class MainActivity : ComponentActivity() {
                             commitment = null
                             store.setCommitmentFor(activeTrack.id, null)
                             reArm()
+                            askForReminderPermissionsIfDue()
                         }
                         is CompanionAction.PauseUntil -> {
                             away = action.away
@@ -838,36 +849,25 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 } else if (screen == Screen.SETUP) {
-                    SetupScreen(
-                        onDone = { page, unitsPerDay, verse, name, mode, way, trackType, intention, customVerses ->
-                            // Everything setup asked goes onto the track, in one write.
-                            val currentTrack = store.activeTrack()
-                            store.editTrack(currentTrack.id) { current ->
-                                current.copy(
-                                    positionUnit = (page.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE,
-                                    direction = way,
-                                    dailyUnits = unitsPerDay,
-                                    weekdayUnits = emptyMap(),
-                                    startVerseSurah = verse?.first,
-                                    startVerseAyah = verse?.second,
-                                    type = trackType,
-                                    intention = intention,
-                                    customTargetVerses = customVerses,
-                                )
-                            }
-                            store.readerName = name
-                            readerName = store.readerName
-                            store.markSetUp()
-                            refresh()
-                            store.hasSeenToolkitTour = false
-                            showToolkitTour = true
-                            screen = Screen.TODAY
-                            // They have just said what they want to read and how much.
-                            // This is the moment the reminder is worth asking about.
-                            askForWhatTheReminderNeeds()
-                        },
-                    )
-
+                    FirstRun { answers, name, goTo ->
+                        store.editTrack(store.activeTrack().id) { answers.onto(it) }
+                        // The default reminder, not the track's own, so Settings changes the same one.
+                        store.nudgeSchedule = answers.reminder()
+                        schedule = store.nudgeSchedule
+                        store.readerName = name
+                        readerName = store.readerName
+                        store.reminderPermissionsDue = true
+                        store.markSetUp()
+                        refresh()
+                        reArm()
+                        showToolkitTour = goTo == FirstStop.HOME
+                        store.hasSeenToolkitTour = !showToolkitTour
+                        if (goTo == FirstStop.WIRD_TAB) {
+                            tab = WirdTab.WIRD
+                            Toast.makeText(this@MainActivity, "The tour is in Settings whenever you want it.", Toast.LENGTH_LONG).show()
+                        }
+                        screen = Screen.TODAY
+                    }
                 } else {
                   Box(
                       modifier = Modifier
@@ -961,6 +961,7 @@ class MainActivity : ComponentActivity() {
                                 // The page keeps the finished track, and its check, until it closes.
                                 shownTrackId = doneTrack.id
                                 refresh()
+                                askForReminderPermissionsIfDue()
                             },
                             onUndo = {
                                 trackDay.undo(activeTrack, assignment, today)
@@ -993,6 +994,7 @@ class MainActivity : ComponentActivity() {
                                     // A track a reminder brought forward is finished with now.
                                     shownTrackId = null
                                     refresh()
+                                    askForReminderPermissionsIfDue()
                                 },
                                 onUndoMarkRead = {
                                     trackDay.undo(activeTrack, assignment, today)
@@ -1260,6 +1262,7 @@ class MainActivity : ComponentActivity() {
                             // Straight away, so the line underneath describes the alarm
                             // that now exists rather than the one that used to.
                             reArm()
+                            askForReminderPermissionsIfDue()
                         },
                         onAudioQuality = { store.audioQuality = it; audioQuality = it },
                         onUseLocation = { askLocation.launch(Where.PERMISSION) },

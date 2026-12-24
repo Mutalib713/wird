@@ -69,14 +69,6 @@ fun EditTrackDialog(
     val isNameValid = !isNameBlank && !isNameDuplicate
 
     var type by remember { mutableStateOf(track.type) }
-    val intentionSuggestions = listOf(
-        "Build a daily Qur'an habit",
-        "Read consistently",
-        "Memorize new verses",
-        "Review what I've memorized",
-        "Complete more of the Qur'an",
-        "Stay connected",
-    )
     var intention by remember {
         mutableStateOf(track.intention ?: "Build a daily Qur'an habit")
     }
@@ -177,7 +169,7 @@ fun EditTrackDialog(
 
                     IntentionField(
                         track = track,
-                        intentionSuggestions = intentionSuggestions,
+                        intentionSuggestions = INTENTIONS,
                         intention = intention,
                         onIntentionChange = { intention = it },
                     )

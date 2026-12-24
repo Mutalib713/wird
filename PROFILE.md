@@ -2999,6 +2999,28 @@ Bug fixes that settled how something works, written down so they aren't undone b
   rule is `audio/ListenPress.kt`, with tests.
 - **A tapped reminder brings its own track forward for that visit,** without switching off automatic choice.
 - **Asking the Companion never erases the conversation.** Only "Clear" does, and it asks first.
-- **Settings only says audio is on the phone when it is.** Whole-sūrah downloads don't exist.
+- **Settings only says audio is on the phone when it is.** Whole-sūrah downloads were built the same day
+  (§ 5bl).
 - **Prayer reminders say when the place is a guess,** and offer to use a rough location, in
   Settings > Notifications.
+
+## 5bl. Offline sūrahs, the tour and the first-time screens — 24 December 2026
+
+His words: use the grey-green for the dark mode icons; build the downloads well; make `main` the default
+branch; then the tour, the first-time screens and Gemini.
+
+- **Dark-mode icons are grey-green, `#8FA597`.** Icons only. Progress and the ring around a chosen answer
+  keep the new look's own accent (`mark` in `Palette.kt`).
+- **Saved sūrahs are kept until he removes them.** They live apart from the small audio cache, which still
+  clears itself at about 50 MB a voice. Sizes on screen are measured from the real files, not guessed.
+  A download asks before using mobile data, leaves 300 MB free on the phone, and resumes where it stopped.
+- **Listening works out its verses from the list the app carries,** never from the page's drawing, which
+  needs the internet the first time. Otherwise a saved sūrah couldn't play offline.
+- **The tour is six steps, one thing lit at a time.** It replaced the curly arrows of September.
+- **First-time screens say only what is true today.** "100% Offline Guarantee" went with the old setup:
+  pages, reciters and the listening model all need one download. Open questions stay under "Coming next"
+  until Gemini answers them.
+- **Android's questions come when they make sense.** The microphone at the end of setup, with the reason
+  first. Notifications and location only after the first finished day, or when a reminder is changed.
+- **"Use the defaults instead" starts at An-Nās, page 604,** as his design shows. The old setup's quick start
+  was An-Naba', page 582.

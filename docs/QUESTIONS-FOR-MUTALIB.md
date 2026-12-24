@@ -7,15 +7,14 @@ server runs on Vercel.
 
 ## Needs a decision
 
-- **The new onboarding, four items.** Quick start from An-Nās instead of An-Naba'; "which way"
-  and "where to start" on one screen; the splash button "See how Wird works"; the phone's own
-  fonts instead of Literata and Amiri. Details at the end of
-  [design-source/onboarding/IMPLEMENT.md](../design-source/onboarding/IMPLEMENT.md).
+- **Where "Use the defaults instead" starts.** The first-time screens now start it at An-Nās, page 604, as
+  his design shows. The old setup started at An-Naba', page 582. Is An-Nās right?
+- **Al-Kahf every Friday.** An intro screen shows it as an example of a track, but the app can't do it yet: a
+  track moves on after each finished day, so the second Friday carries on after Al-Kahf instead of starting
+  it again. Build a track that repeats, or change the example?
 - **What Gumi's 59:23 means by "Mai t஛astãwa".** A Tamil letter sits inside the word in
   Quran.com's file and in the fawazahmed0 copy. It is left as published (PROFILE § 5z) until
   someone who reads Hausa, or a printed Gumi, says which letter belongs there.
-- **Dark mode for the new onboarding.** Not designed. The brief says to build the light version
-  only for now.
 - **Release signing.** The app is still signed with the debug key, and the showcase site offers a
   debug build. A real key is a one-way door: lose it and the app can never be updated in place.
 - **Task 17, tester feedback.** The showcase is live, with the feedback form removed. How testers
@@ -26,15 +25,13 @@ server runs on Vercel.
 - **The percentage on a track's overview** (Wird tab). On 19 August he asked for the percentage to finish
   the *sūrah*, because starting at page 442 read 73% on day one (PROFILE § 5au). The new look's card shows
   the whole Qur'an again. Go back to the sūrah, or keep it as the new look has it?
-- **Downloading whole sūrahs for offline listening.** The button claimed to do it and didn't, so it is gone.
-  Audio kept on the phone stops at about 50 MB a voice, and the whole Qur'an is about 650 MB. Is it worth
-  building, and with what limit?
 
 ## Only a real phone can answer
 
 - **The fixes of 24 December** (docs/CODE-REVIEW-2026-10-07.md, "Where it stands"). They work on the
   emulator, which had no sound. On the phone: listen to a range, then record while the reciter plays and
   check only your own voice was kept.
+- **Saved sūrahs.** Save one, turn on flight mode and listen to it.
 - **Task 14:** how accurate Recite & Review is, recited in his voice, in his room.
 - **Tasks 10 and 15:** whether reminders and the widget survive overnight on a Tecno, Infinix or
   itel phone. The emulator proves only the easy case.

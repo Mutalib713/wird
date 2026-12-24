@@ -156,7 +156,12 @@ fun SurahList(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SurahJumpSheet(onDismiss: () -> Unit, onPick: (Surah) -> Unit) {
+fun SurahJumpSheet(
+    onDismiss: () -> Unit,
+    onPick: (Surah) -> Unit,
+    title: String = "Browse Sūrahs & Juz'",
+    note: String = "Today's portion stays where it is. Nothing here changes it.",
+) {
     val colors = LocalWirdColors.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -165,13 +170,13 @@ fun SurahJumpSheet(onDismiss: () -> Unit, onPick: (Surah) -> Unit) {
     ) {
         Column(modifier = Modifier.padding(vertical = Scale.space2)) {
             Text(
-                text = "Browse Sūrahs & Juz'",
+                text = title,
                 modifier = Modifier.padding(horizontal = Scale.space4),
                 color = colors.textPrimary,
                 style = TextStyle(fontSize = Scale.title),
             )
             Text(
-                text = "Today's portion stays where it is. Nothing here changes it.",
+                text = note,
                 color = colors.textSecondary,
                 style = TextStyle(fontSize = Scale.caption),
                 modifier = Modifier.padding(horizontal = Scale.space4),

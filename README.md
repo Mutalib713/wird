@@ -31,6 +31,16 @@ different font.
 A page's layout and font download the first time you open it and are kept after that. To read with
 no data at all, download all 604 pages once in Settings.
 
+### The first time you open it
+
+Seven short screens say what the app does, and you can skip them. Then eight questions make your first
+track: its name, what it's for, which days, which direction, where to start, how much a day, why, and when
+to be reminded. Every question starts with a sensible answer, and *Use the defaults instead* skips them all.
+A short tour of Home comes after. Settings can show it again.
+
+Android asks about the microphone at the end of setup, and about notifications only after your first
+finished day.
+
 ### Reading tracks
 
 A track is one goal with its own days, starting point, daily amount and reminder. Keep as many as
@@ -74,6 +84,11 @@ little of the portion was heard, it marks nothing and tells you why.
 Hear today's verses from Abu Bakr al-Shatri, Mishary Rashid Alafasy, Mahmoud Khalil al-Husary or
 Abdul Basit Abdul Samad, at 64 kbps (about 1.1 MB a page) or 128 kbps (about 2.3 MB a page). Audio
 is downloaded once per page and plays offline after that. Listening never marks a day as done.
+
+To listen with no data at all, save whole sūrahs in Settings > Audio. Each row shows the size before
+anything is downloaded, asks first on mobile data, and carries on where it stopped if the network drops.
+At 64 kbps the whole Qur'an is between 713 MB and 1.2 GB, depending on the voice. What you save stays until
+you remove it.
 
 ### Translations
 
