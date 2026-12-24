@@ -76,6 +76,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.mosman.wird.audio.Recitation
+import com.mosman.wird.domain.withPlanChanges
+import com.mosman.wird.domain.verseTarget
 import com.mosman.wird.data.BookmarkStore
 import com.mosman.wird.data.ConversationStore
 import com.mosman.wird.data.DataOnDevice
@@ -684,6 +686,15 @@ class MainActivity : ComponentActivity() {
                                 // Already marked done today; keep position stable.
                             } else {
                                 // Sacred Rule 5: Reading position NEVER creeps or advances automatically
+                // Plan changes take effect today, not tomorrow: the portion is worked out from the
+                // track every time it is drawn. All of them together, because "switch to pages"
+                // decides whether the others can be made at all.
+                val verseTarget = activeTrack.verseTarget
+                if (activeTrack.withPlanChanges(actions) != activeTrack) {
+                    store.editTrack(activeTrack.id) { it.withPlanChanges(actions) }
+                    refresh()
+                }
+
                                 // without user reading and confirming it from the daily portion.
                                 // We do NOT advance position or mark done in database from chat quick replies.
                             }
@@ -699,31 +710,6 @@ class MainActivity : ComponentActivity() {
                             onPage = true
                             pageSource = PageSource.HOME
                             onChat = false
-                        }
-
-                        // The plan changes take effect today, not tomorrow. Today's portion
-                        // is computed from the plan every time it is drawn, so the widget
-                        // has to be told or it keeps showing yesterday's arithmetic.
-                        //
-                        // ⚠ Both went to a global plan until 2026-10-03, which the portion never
-                        // read: the companion said yes and nothing changed. They go to the track.
-                        is CompanionAction.ChangePlan -> {
-                            store.editTrack(activeTrack.id) { it.copy(dailyUnits = action.units) }
-                            refresh()
-                            nudgeWidget()
-                        }
-                        is CompanionAction.ChangeDayPlan -> {
-                            store.editTrack(activeTrack.id) { current ->
-                                val byDay = current.weekdayUnits.toMutableMap()
-                                if (action.units == null) {
-                                    byDay.remove(action.day)
-                                } else {
-                                    byDay[action.day] = action.units
-                                }
-                                current.copy(weekdayUnits = byDay)
-                            }
-                            refresh()
-                            nudgeWidget()
                         }
 
                         // **A routine change clears tonight's promise.** Otherwise "move my
@@ -817,6 +803,7 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpenPortion = {
                             onChat = false
+                            verseTarget = verseTarget,
                             onPage = true
                             pageSource = PageSource.HOME
                             isWirdSession = true

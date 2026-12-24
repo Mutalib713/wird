@@ -32,6 +32,8 @@ fun replyFor(
     positionLabel: String,
     today: LocalDate = LocalDate.now(),
     isDone: Boolean = false,
+    /** Set when the track counts verses, which pages cannot change without a "switch". */
+    verseTarget: Int? = null,
 ): String = when (action) {
     // When the wird is already done, commitment / decline / mark-done replies acknowledge
     // that rather than responding as if the day is still open. Sacred Rule 3: never make
@@ -51,7 +53,7 @@ fun replyFor(
     } else {
         "You haven't recited today's portion yet. Tap below to go to your portion and recite, and make sure to confirm."
     }
-    is CompanionAction.Listen -> "Playing today's portion."
+    is CompanionAction.Listen -> "Opening today's portion to play it."
     is CompanionAction.OpenSurah -> "Opening ${action.surah.name}."
     is CompanionAction.WhereAmI ->
         if (positionLabel.isNotEmpty()) "You're at $positionLabel." else "Let me check the page."
@@ -63,15 +65,21 @@ fun replyFor(
 
     // The amount is said back in words rather than confirmed, for the reason in the header:
     // "a page and a half" is how you find out it heard "one and a half pages" as three.
-    is CompanionAction.ChangePlan ->
+    is CompanionAction.ChangePlan -> if (verseTarget != null && !action.switchToPages) {
+        "This track counts verses, $verseTarget a day, so I left it as it is. " +
+            "To count pages instead, say \"switch to ${unitsLabel(action.units)} a day\"."
+    } else {
         "${sentenceCase(unitsLabel(action.units))} a day from now on."
+    }
 
     is CompanionAction.ChangeDayPlan -> {
         val day = "${dayName(action.day)}s"
-        if (action.units == null) {
-            "$day go back to your usual amount."
-        } else {
-            "$day are ${unitsLabel(action.units)} now."
+        when {
+            verseTarget != null ->
+                "This track counts verses, $verseTarget every day, so I can't set $day in pages. " +
+                    "To count pages instead, say \"switch to one page a day\"."
+            action.units == null -> "$day go back to your usual amount."
+            else -> "$day are ${unitsLabel(action.units)} now."
         }
     }
 
@@ -105,10 +113,18 @@ fun replyFor(
     // does not apologise and does not pretend; it names what it *does* understand, which
     // turns a dead end into a menu. An "I don't understand" with no examples is how someone
     // decides the feature is broken and stops typing.
-    is CompanionAction.NotUnderstood ->
+    is CompanionAction.NotUnderstood -> if (isOpenQuestion(action.said)) {
+        "I can't answer open questions yet. Name a time like after Isha, ask for a translation like 18:10, " +
+            "or use one of the buttons below."
+    } else {
         "I didn't catch that. Name a time like after Isha, ask for a translation like 18:10, " +
             "or use one of the buttons below."
+    }
 }
+
+/** "Why is Al-Kahf important?" was understood as a question, so "I didn't catch that" is wrong. */
+private fun isOpenQuestion(said: String): Boolean =
+    said.trim().endsWith("?") || Regex("^(?:what|why|who|how|when|where)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said.trim())
 
 /**
  * One answer to a sentence that asked for several things. **PLAN task 22.**
@@ -128,16 +144,19 @@ fun replyForAll(
     positionLabel: String,
     today: LocalDate = LocalDate.now(),
     isDone: Boolean = false,
+    verseTarget: Int? = null,
 ): String {
+    // "Switch to one page a day, half on Fridays": once it counts pages, both changes hold.
+    val target = verseTarget.takeUnless { actions.any { it is CompanionAction.ChangePlan && it.switchToPages } }
     if (actions.size <= 1) {
         val only = actions.firstOrNull() ?: return replyFor(
             CompanionAction.NotUnderstood(""), progress, positionLabel, today, isDone,
         )
-        return replyFor(only, progress, positionLabel, today, isDone)
+        return replyFor(only, progress, positionLabel, today, isDone, target)
     }
 
     val (missed, understood) = actions.partition { it is CompanionAction.NotUnderstood }
-    val done = understood.joinToString(" ") { replyFor(it, progress, positionLabel, today, isDone) }
+    val done = understood.joinToString(" ") { replyFor(it, progress, positionLabel, today, isDone, target) }
     if (missed.isEmpty()) return done
 
     val quoted = missed

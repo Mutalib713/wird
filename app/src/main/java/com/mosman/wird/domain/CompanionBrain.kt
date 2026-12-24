@@ -44,7 +44,11 @@ sealed interface CompanionAction {
     data object Listen : CompanionAction
 
     /** "one page a day", "make it half a page". How much every day, in half pages. */
-    data class ChangePlan(val units: Int) : CompanionAction
+    data class ChangePlan(
+        val units: Int,
+        /** "switch to one page a day": move a track that counts verses over to pages. */
+        val switchToPages: Boolean = false,
+    ) : CompanionAction
 
     /** "half on Fridays", "two pages on Saturdays". A null [units] means back to the usual. */
     data class ChangeDayPlan(val day: DayOfWeek, val units: Int?) : CompanionAction
@@ -167,7 +171,11 @@ object CompanionBrain {
         decline(t)?.let { return it }
         progress(t)?.let { return it }
         listen(t)?.let { return it }
-        explain(t, defaultSurah, defaultAyah)?.let { return it }
+        // A time wins over tafsir words: "I want to reflect at 9 pm" books 9 pm. And words that
+        // open a page are never a question about it.
+        if (!NAMES_A_TIME.containsMatchIn(t) && !opens(t)) {
+            verseQuestion(t, defaultSurah, defaultAyah)?.let { return it }
+        }
         open(t)?.let { return it }
         moveReminder(t, now)?.let { return it }
         dayPlan(t, plan)?.let { return it }
@@ -216,81 +224,11 @@ object CompanionBrain {
     }
 
     private fun open(t: String): CompanionAction? {
-        if (!t.has("open", "go to", "take me to", "show me", "jump to")) return null
-        return matchSurah(t)?.let { CompanionAction.OpenSurah(it) }
+        if (!opens(t)) return null
+        return surahNamedIn(t)?.let { CompanionAction.OpenSurah(it) }
     }
 
-    /**
-     * "explain verse 1 of Fatiha", "what does 2:255 mean", "translate 18:10", "tafsir of verse".
-     */
-    private fun explain(
-        t: String,
-        defaultSurah: Int? = null,
-        defaultAyah: Int? = null,
-    ): CompanionAction? {
-        // Navigation words belong to open(), never explain().
-        if (t.has("open", "go to", "take me to", "show me", "jump to")) return null
-
-        val hasAyahIndicator = Regex("\\b(?:verse|ayah|aya|ayat)\\s*\\d{1,3}\\b").containsMatchIn(t)
-        val asking = t.has(
-            "explain", "what does", "what is", "meaning of", "meaning", "translate",
-            "translation of", "translation", "means", "tafsir", "tafseer", "reflection", "reflect",
-        ) || hasAyahIndicator
-
-        // 1. Explicit Ayah notation like "2:255"
-        // Guarded against clock times like "at 9:30 pm" or "9:30 am"
-        val verseNotationMatch = Regex("\\b(\\d{1,3}):(\\d{1,3})\\b").find(t)
-        if (verseNotationMatch != null) {
-            val isTime = Regex("\\b(?:at|by|in|around)\\s+\\d{1,2}:\\d{2}|\\d{1,2}:\\d{2}\\s*(?:am|pm)\\b").containsMatchIn(t)
-            if (!isTime && (asking || t.trim() == verseNotationMatch.value)) {
-                val surah = verseNotationMatch.groupValues[1].toInt()
-                val ayah = verseNotationMatch.groupValues[2].toInt()
-                SurahIndex.byNumber(surah)?.let {
-                    if (ayah in 1..it.verses) {
-                        return CompanionAction.ExplainVerse(surah, ayah)
-                    }
-                }
-            }
-        }
-
-        // 2. "surah 1 verse 1", "chapter 18 verse 10", "surah 2:255"
-        Regex("\\b(?:surah|sura|chapter)\\s+(\\d{1,3})\\s*(?:verse|ayah|aya|ayat|:)\\s*(\\d{1,3})\\b").find(t)?.let { m ->
-            val surahNum = m.groupValues[1].toInt()
-            val ayahNum = m.groupValues[2].toInt()
-            SurahIndex.byNumber(surahNum)?.let {
-                if (ayahNum in 1..it.verses) {
-                    return CompanionAction.ExplainVerse(surahNum, ayahNum)
-                }
-            }
-        }
-
-        // From here on, require asking == true so plain text doesn't match partial surah names
-        if (!asking) return null
-
-        // 3. Otherwise a sūrah by name, with an ayah number somewhere near it if there is one.
-        val surah = matchSurah(t)
-        if (surah != null) {
-            val ayah = Regex("(?:verse|ayah|aya|ayat)\\s+(\\d{1,3})").find(t)?.groupValues?.get(1)?.toIntOrNull()
-                ?: Regex("(\\d{1,3})(?:st|nd|rd|th)?\\s+(?:verse|ayah)").find(t)?.groupValues?.get(1)?.toIntOrNull()
-                ?: Regex("\\b(\\d{1,3})\\b").findAll(t)
-                    .mapNotNull { it.groupValues[1].toIntOrNull() }
-                    .firstOrNull { it in 1..surah.verses }
-
-            return CompanionAction.ExplainVerse(surah.number, ayah)
-        }
-
-        // 4. When no surah is named, but the user is asking about a verse or portion with active context
-        // e.g. "Tafsir of verse", "Tafsir & Translation", "tafsir", "translation", "explain today's verse", "verse 5"
-        if (defaultSurah != null) {
-            val ayahFromText = Regex("(?:verse|ayah|aya|ayat)\\s+(\\d{1,3})").find(t)?.groupValues?.get(1)?.toIntOrNull()
-                ?: Regex("(\\d{1,3})(?:st|nd|rd|th)?\\s+(?:verse|ayah)").find(t)?.groupValues?.get(1)?.toIntOrNull()
-
-            val targetAyah = ayahFromText ?: defaultAyah ?: 1
-            return CompanionAction.ExplainVerse(defaultSurah, targetAyah)
-        }
-
-        return null
-    }
+    private fun opens(t: String) = t.has("open", "go to", "take me to", "show me", "jump to")
 
     /**
      * "after Isha", "at 9", "in an hour" — tonight only.
@@ -356,12 +294,16 @@ object CompanionBrain {
     private fun planChange(t: String, plan: ReadingPlan): CompanionAction? {
         val meansEveryDay = t.has(
             "a day", "per day", "each day", "every day", "everyday", "daily",
-            "make it", "change it", "change to", "i want", "id like", "i'd like",
+            "make it", "change it", "change to",
             "lets do", "let's do", "from now on", "instead",
         )
-        if (!meansEveryDay) return null
-        val units = readUnits(t) ?: relativeUnits(t, plan.defaultUnits) ?: return null
-        return CompanionAction.ChangePlan(units)
+        if (!meansEveryDay && !t.has("i want", "id like", "i'd like")) return null
+        // ⚠ "I want ... more" is only about the plan when it is about reading. "I want to reflect
+        // more" used to double the pages.
+        val units = readUnits(t)
+            ?: relativeUnits(t, plan.defaultUnits)?.takeIf { meansEveryDay || wishesForAmount(t) }
+            ?: return null
+        return CompanionAction.ChangePlan(units, switchToPages = t.contains("switch"))
     }
 
     /**
@@ -434,7 +376,7 @@ object CompanionBrain {
     /** A schedule and the words that asked for it, or null if no time was named. */
     private fun readTime(t: String, now: LocalTime): Pair<NudgeSchedule, String>? {
         PRAYERS.forEach { (word, prayer) ->
-            if (t.contains(word)) {
+            if (Regex("\\b$word\\b").containsMatchIn(t)) {
                 val offset = if (t.has("right after", "straight after")) 0 else 30
                 return NudgeSchedule.AfterPrayer(prayer, offset) to "after ${prayer.label}"
             }
@@ -493,6 +435,16 @@ object CompanionBrain {
         return null
     }
 
+    /** "I want it lighter", "I'd like to read more". Not "I want to read more about patience". */
+    private fun wishesForAmount(t: String): Boolean =
+        !t.contains(" about ") && WISH_FOR_AMOUNT.containsMatchIn(t)
+
+    private val WISH_FOR_AMOUNT = Regex(
+        "\\b(?:read|recite|pages?|portion|amount|wird)\\b|" +
+            "\\b(?:want|like)(?: it| something)?(?: a (?:bit|little))? " +
+            "(?:lighter|less|shorter|smaller|easier|heavier|more|longer|bigger|half|one|two|three|four|five)[.!]*$",
+    )
+
     /**
      * "half", "two", "lighter" — an amount with the word "page" left out.
      *
@@ -542,34 +494,6 @@ object CompanionBrain {
 
     private fun String.has(vararg needles: String) = needles.any { this.contains(it) }
 
-    /** Surah names get written a dozen ways; compare on letters alone. */
-    private fun plain(s: String) = s.lowercase().filter(Char::isLetterOrDigit)
-
-    /**
-     * A sūrah named in a sentence, however it was spelled.
-     *
-     * ⚠ **"fatiha" did not match "Al-Fatihah", and that is how this was found** — he typed
-     * *"so explain verse 1 of fatiha"* and the parser shrugged. Nobody types the index's
-     * transliteration. Two forms are therefore tried: the full name, and a **core** with the
-     * `al-` article and one trailing `h` removed, which is what turns "Al-Fatihah" into
-     * "fatiha".
-     *
-     * The core is only used when it is at least four letters long. Shorter than that and it
-     * starts matching inside unrelated words — "Ta-Ha" would core down to "ta", which appears
-     * in half the sentences anyone types.
-     *
-     * Longest name first, so a short name inside a longer one cannot win.
-     */
-    private fun matchSurah(t: String): Surah? {
-        val text = plain(t)
-        val byName = SurahIndex.all.sortedByDescending { it.name.length }
-        byName.firstOrNull { text.contains(plain(it.name)) }?.let { return it }
-        return byName.firstOrNull { s ->
-            val core = plain(s.name).removePrefix("al").removeSuffix("h")
-            core.length >= 4 && text.contains(core)
-        }
-    }
-
     /** Twenty pages a day is already more than anyone in § 2 reads. Past that is a typo. */
     private const val MAX_UNITS = 40
     private const val MAX_AWAY_DAYS = 60L
@@ -591,6 +515,14 @@ object CompanionBrain {
         "asr" to Prayer.ASR,
         "maghrib" to Prayer.MAGHRIB,
         "isha" to Prayer.ISHA, "esha" to Prayer.ISHA,
+    )
+
+    /** "at 9", "after Isha", "in an hour". Not "at 2:255", which is a verse. */
+    private val NAMES_A_TIME = Regex(
+        "\\b(?:at|by|around)\\s+\\d{1,2}(?::\\d{2})?(?![:\\d])" +
+            "|\\b\\d{1,2}(?::\\d{2})?\\s*(?:am|pm)\\b" +
+            "|\\b(?:after|before|at|by)\\s+(?:${PRAYERS.joinToString("|") { it.first }})\\b" +
+            "|\\bin\\s+(?:an?|\\d{1,2})\\s*(?:hour|hr|min)",
     )
 
     /** Jumu'ah is Friday, and it is likelier than "Friday" in his own writing. */
