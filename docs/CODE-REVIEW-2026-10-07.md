@@ -47,8 +47,15 @@ Found on 24 December, and fixed:
 - The rows for "Notifications are off" and for allowing a rough location had been lost in the redesign.
 - The tour pointed at buttons that had moved.
 - Moving a track's start page by page set ayah 1 of the sūrah, which is often on an earlier page.
+- A track read from An-Nās back to Al-Fātiḥah showed 96.4% before a day was read, and fell as it was read.
+- The player bar covered "I read it" while the reciter was playing.
 
-These were checked by unit tests and by reading. **None has been tried on a phone yet.**
+**Walked through on the emulator, 24 December** (Android 14, no sound): mark done and undo; every Settings
+row and its pop-up, light and dark; the ayah size slider; the track editor's page buttons; all five tour
+steps; a reminder fired and tapped; "play it"; playing a range during playback; recording during playback,
+then discarding it. The last two faults in the list were found that way.
+
+**Not tried on a real phone**, and not heard: the emulator ran without sound.
 
 ## How to read each item
 
