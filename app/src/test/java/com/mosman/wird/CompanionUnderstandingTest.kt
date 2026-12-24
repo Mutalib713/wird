@@ -80,6 +80,12 @@ class CompanionUnderstandingTest {
     }
 
     @Test
+    fun a_question_about_the_app_is_not_called_an_open_question() {
+        val reply = replyForAll(listOf(said("Can you move my reminder?")), null, "")
+        assertTrue(reply, reply.startsWith("I didn't catch that"))
+    }
+
+    @Test
     fun wanting_more_changes_the_plan_only_when_it_is_about_reading() {
         listOf("I want to read more", "I want more", "I'd like it a bit longer", "make it longer")
             .forEach { assertEquals(it, CompanionAction.ChangePlan(4), said(it)) }

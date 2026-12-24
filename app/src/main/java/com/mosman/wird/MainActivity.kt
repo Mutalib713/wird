@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -98,6 +99,9 @@ import com.mosman.wird.ui.firstrun.FirstRun
 import com.mosman.wird.ui.firstrun.FirstStop
 import com.mosman.wird.ui.TodayScreen
 import com.mosman.wird.ui.positionLabelFor
+import com.mosman.wird.ui.theme.DarkColors
+import com.mosman.wird.ui.theme.LightColors
+import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.WirdTheme
 import com.mosman.wird.widget.refreshWidget
 import kotlinx.coroutines.Job
@@ -884,9 +888,13 @@ class MainActivity : ComponentActivity() {
                         screen = Screen.TODAY
                     }
                 } else {
+                  // The reading page has its own light or dark, whatever the app is in.
+                  val edge = if (onPage) (if (pageDark) DarkColors else LightColors).page else LocalWirdColors.current.field
                   Box(
                       modifier = Modifier
                           .fillMaxSize()
+                          // Before the padding, or the strip under Android's own buttons shows the window's grey.
+                          .background(edge)
                           .navigationBarsPadding(),
                   ) {
                     if (onPage) {
@@ -1137,21 +1145,21 @@ class MainActivity : ComponentActivity() {
                             tourSpots = tourSpots,
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
-
-                        if (showToolkitTour) {
-                            HomeTour(
-                                spots = tourSpots,
-                                homeScroll = homeScrollState,
-                                onEnd = { finished ->
-                                    store.hasSeenToolkitTour = true
-                                    showToolkitTour = false
-                                    val last = if (finished) "That's the tour. Today's portion is ready."
-                                    else "You can see the tour again from Settings."
-                                    Toast.makeText(this@MainActivity, last, Toast.LENGTH_LONG).show()
-                                },
-                            )
-                        }
                     }
+                  }
+                  // Outside the padded box, so its dimming reaches the bottom edge of the screen.
+                  if (showToolkitTour && !onPage) {
+                      HomeTour(
+                          spots = tourSpots,
+                          homeScroll = homeScrollState,
+                          onEnd = { finished ->
+                              store.hasSeenToolkitTour = true
+                              showToolkitTour = false
+                              val last = if (finished) "That's the tour. Today's portion is ready."
+                              else "You can see the tour again from Settings."
+                              Toast.makeText(this@MainActivity, last, Toast.LENGTH_LONG).show()
+                          },
+                      )
                   }
                 }
 

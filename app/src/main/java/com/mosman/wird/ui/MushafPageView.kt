@@ -701,7 +701,7 @@ private fun PageProblemCapsule(
                         DataSignalVectorIcon(tint = gold)
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Connection timed out",
+                            text = "This page isn't on your phone yet",
                             color = colors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,

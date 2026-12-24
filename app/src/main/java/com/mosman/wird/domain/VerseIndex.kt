@@ -86,6 +86,9 @@ object VerseIndex {
         return lo
     }
 
+    /** Every page [surah] is printed on. */
+    fun pagesOf(surah: Surah): IntRange = pageOf(surah.number to 1)..pageOf(surah.number to surah.verses)
+
     /** Every verse on [page], in reading order. */
     fun versesOn(page: Int): List<Pair<Int, Int>> {
         val out = mutableListOf<Pair<Int, Int>>()

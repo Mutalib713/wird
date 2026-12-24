@@ -357,5 +357,10 @@ class MushafRepository(private val context: Context) {
         }
     }
 
-    companion object { const val TAG = "WirdMushaf" }
+    companion object {
+        const val TAG = "WirdMushaf"
+
+        /** What one page weighs on average, layout and font together: 604 pages are 91 MB. */
+        const val PAGE_BYTES = 158_000L
+    }
 }

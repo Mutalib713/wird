@@ -122,12 +122,17 @@ internal fun OpenQuestionsNoticeDialog(questions: OpenQuestions) {
                 ).forEach { Text(it, color = colors.ink, fontSize = 14.sp, lineHeight = 20.sp) }
                 Row(
                     modifier = Modifier.heightIn(min = 48.dp).toggleable(isAdult, role = Role.Checkbox) { isAdult = it },
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
                         checked = isAdult,
                         onCheckedChange = null,
-                        colors = CheckboxDefaults.colors(checkedColor = colors.action, checkmarkColor = colors.onAction),
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = colors.action,
+                            uncheckedColor = colors.ink2,
+                            checkmarkColor = colors.onAction,
+                        ),
                     )
                     Text("I'm 18 or older. Google asks for this.", Modifier.weight(1f), colors.ink, fontSize = 14.sp)
                 }

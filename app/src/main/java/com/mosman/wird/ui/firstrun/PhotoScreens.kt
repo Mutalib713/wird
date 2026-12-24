@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,13 +56,14 @@ internal fun WelcomeScreen(onNext: () -> Unit, onSkip: () -> Unit) {
     val night = PaletteTokens.deep
     val dawn = PaletteTokens.cream
     SetStatusBarAppearance(isLightBackground = false)
-    Column(Modifier.fillMaxSize().background(night)) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    Box(Modifier.fillMaxSize().background(night)) {
+        // Tall enough to run on behind the heading, which keeps the minaret's tip below the name.
+        Box(Modifier.fillMaxWidth().fillMaxHeight(0.68f)) {
             Image(
                 painter = painterResource(R.drawable.welcome_sunset),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                alignment = Alignment.BottomCenter,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize(),
             )
             Box(
@@ -69,8 +71,8 @@ internal fun WelcomeScreen(onNext: () -> Unit, onSkip: () -> Unit) {
                     Brush.verticalGradient(
                         0f to night.copy(alpha = 0.3f),
                         0.3f to night.copy(alpha = 0f),
-                        0.72f to night.copy(alpha = 0f),
-                        0.94f to night.copy(alpha = 0.88f),
+                        0.6f to night.copy(alpha = 0f),
+                        0.86f to night.copy(alpha = 0.88f),
                         1f to night,
                     ),
                 ),
@@ -79,6 +81,7 @@ internal fun WelcomeScreen(onNext: () -> Unit, onSkip: () -> Unit) {
         }
         Column(
             modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .navigationBarsPadding()

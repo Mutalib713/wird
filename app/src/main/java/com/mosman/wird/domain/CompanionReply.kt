@@ -130,10 +130,15 @@ private val ABOUT_THE_APP =
  * app itself. "Can you move my reminder?" said in a way the rules miss still never leaves the phone.
  */
 fun isForGemini(said: String, actions: List<CompanionAction>): Boolean =
-    actions.all { it is CompanionAction.NotUnderstood } && isOpenQuestion(said) && !ABOUT_THE_APP.containsMatchIn(said)
+    actions.all { it is CompanionAction.NotUnderstood } && isOpenQuestion(said)
 
-/** "Why is Al-Kahf important?" was understood as a question, so "I didn't catch that" is wrong. */
-private fun isOpenQuestion(said: String): Boolean =
+/**
+ * "Why is Al-Kahf important?" was understood as a question, so "I didn't catch that" is wrong. A question about
+ * the app is not one of these: the app does answer those, once they are put in words it knows.
+ */
+private fun isOpenQuestion(said: String): Boolean = !ABOUT_THE_APP.containsMatchIn(said) && isQuestion(said)
+
+private fun isQuestion(said: String): Boolean =
     said.trim().endsWith("?") || Regex("^(?:what|why|who|how|when|where)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said.trim())
 
 /**

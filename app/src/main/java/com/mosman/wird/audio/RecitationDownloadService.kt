@@ -13,6 +13,7 @@ import com.mosman.wird.DOWNLOAD_CHANNEL
 import com.mosman.wird.MainActivity
 import com.mosman.wird.createDownloadChannel
 import com.mosman.wird.domain.SurahIndex
+import com.mosman.wird.mushaf.MushafRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,9 +56,13 @@ class RecitationDownloadService : Service() {
     }
 
     private suspend fun workThroughTheList() {
+        val mushaf = MushafRepository(this)
         val download = SurahDownload(
             saved = SavedRecitations.on(this),
             playedFolder = { PortionAudio.playedFolder(this, it.reciter, it.quality) },
+            pageIsHere = mushaf::isCached,
+            // Asked again afterwards, because a full phone can show a page it had no room to keep.
+            fetchPage = { mushaf.load(it); mushaf.isCached(it) },
             mayUseNetwork = { RecitationDownloads.dataAllowed || !costsData(this) },
             freeBytes = { filesDir.usableSpace },
             fetch = { url, stillWanted -> Mp3Fetch.get(url, stillWanted) },

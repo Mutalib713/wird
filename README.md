@@ -85,7 +85,8 @@ Hear today's verses from Abu Bakr al-Shatri, Mishary Rashid Alafasy, Mahmoud Kha
 Abdul Basit Abdul Samad, at 64 kbps (about 1.1 MB a page) or 128 kbps (about 2.3 MB a page). Audio
 is downloaded once per page and plays offline after that. Listening never marks a day as done.
 
-To listen with no data at all, save whole sūrahs in Settings > Audio & Downloads. Each row shows the size before
+To listen with no data at all, save whole sūrahs in Settings > Audio & Downloads. The pages come with the sound,
+so you can open a saved sūrah and follow along. Each row shows the size before
 anything is downloaded, asks first on mobile data, and carries on where it stopped if the network drops.
 At 64 kbps the whole Qur'an is between 713 MB and 1.2 GB, depending on the voice. What you save stays until
 you remove it.

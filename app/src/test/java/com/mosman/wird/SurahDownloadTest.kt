@@ -37,6 +37,9 @@ class SurahDownloadTest {
     private var mayUseNetwork = true
     private var freeBytes = Long.MAX_VALUE
     private var played: File? = null
+    private val pagesHere = Collections.synchronizedSet(mutableSetOf<Int>())
+    private val pagesAsked = Collections.synchronizedList(mutableListOf<Int>())
+    private var pagesOnline = true
 
     @Before
     fun setUp() {
@@ -48,6 +51,8 @@ class SurahDownloadTest {
             SurahDownload(
                 saved = saved,
                 playedFolder = { played },
+                pageIsHere = { it in pagesHere },
+                fetchPage = { pagesAsked += it; if (pagesOnline) pagesHere += it; pagesOnline },
                 mayUseNetwork = { mayUseNetwork },
                 freeBytes = { freeBytes },
                 fetch = { url, _ -> asked += url; online(url) },
@@ -77,6 +82,20 @@ class SurahDownloadTest {
         online = { audio }
         assertEquals(DownloadEnd.SAVED, download())
         assertEquals(listOf("108003.mp3"), asked.map { it.substringAfterLast('/') })
+    }
+
+    @Test
+    fun `the pages come too, each of them once`() {
+        assertEquals(DownloadEnd.SAVED, download(SurahJob(voice, 67, AudioQuality.LIGHT)))
+        assertEquals(listOf(562, 563, 564), pagesAsked.sorted())
+    }
+
+    @Test
+    fun `a verse whose page won't come doesn't count as saved`() {
+        pagesOnline = false
+        assertEquals(DownloadEnd.FAILED, download())
+        assertEquals(0, versesHere())
+        assertTrue(asked.isEmpty())
     }
 
     @Test

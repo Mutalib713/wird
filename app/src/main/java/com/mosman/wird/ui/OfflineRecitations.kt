@@ -48,8 +48,11 @@ import com.mosman.wird.audio.SurahDownload
 import com.mosman.wird.audio.SurahJob
 import com.mosman.wird.audio.costsData
 import com.mosman.wird.audio.voiceFolder
+import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Surah
 import com.mosman.wird.domain.SurahIndex
+import com.mosman.wird.domain.VerseIndex
+import com.mosman.wird.mushaf.MushafRepository
 import com.mosman.wird.ui.theme.LocalWirdColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,20 +75,28 @@ internal class OfflineRecitations(
     private val scope: CoroutineScope,
 ) {
     private val saved = SavedRecitations.on(context)
+    private val mushaf = MushafRepository(context)
 
     var onPhone by mutableStateOf<Map<Int, SavedSurah>>(emptyMap())
         private set
     var bytesInOtherVoices by mutableStateOf(0L)
         private set
+    private var pagesHere by mutableStateOf<Set<Int>>(emptySet())
     var freeBytes by mutableStateOf(0L)
         private set
     private var question by mutableStateOf<OfflineQuestion?>(null)
     private var deletions by mutableIntStateOf(0)
 
     fun isWhole(surah: Surah) = onPhone[surah.number]?.verses == surah.verses
-    fun bytesLeft(surah: Surah): Long {
-        val missing = surah.verses - (onPhone[surah.number]?.verses ?: 0)
-        return RecitationSizes.surah(reciter, qualityFor(surah), surah.number) * missing / surah.verses
+
+    /** What saving these would still download: the voice, and the pages that aren't on the phone yet. */
+    fun bytesLeft(surahs: List<Surah>): Long {
+        val voice = surahs.sumOf { surah ->
+            val missing = surah.verses - (onPhone[surah.number]?.verses ?: 0)
+            RecitationSizes.surah(reciter, qualityFor(surah), surah.number) * missing / surah.verses
+        }
+        val pages = surahs.flatMapTo(mutableSetOf()) { VerseIndex.pagesOf(it) } - pagesHere
+        return voice + pages.size * MushafRepository.PAGE_BYTES
     }
 
     private fun qualityFor(surah: Surah) = onPhone[surah.number]?.quality ?: quality
@@ -93,7 +104,7 @@ internal class OfflineRecitations(
 
     fun save(surahs: List<Surah>) {
         val wanted = surahs.filterNot(::isWhole)
-        val bytes = wanted.sumOf(::bytesLeft)
+        val bytes = bytesLeft(wanted)
         val what = wanted.singleOrNull()?.name ?: "${wanted.size} sūrahs"
         val paid = costsData(context)
         val start = { RecitationDownloads.add(context, wanted.map(::jobFor), useData = paid) }
@@ -162,6 +173,7 @@ internal class OfflineRecitations(
         LaunchedEffect(waiting, deletions) {
             onPhone = withContext(Dispatchers.IO) { saved.overview(reciter) }
             bytesInOtherVoices = withContext(Dispatchers.IO) { (saved.bytesByVoice() - voiceFolder(reciter)).values.sum() }
+            pagesHere = withContext(Dispatchers.IO) { (1..Mushaf.PAGES).filterTo(mutableSetOf(), mushaf::isCached) }
             freeBytes = withContext(Dispatchers.IO) { context.filesDir.usableSpace }
         }
     }
@@ -264,8 +276,8 @@ private fun SurahRow(surah: Surah, offline: OfflineRecitations, modifier: Modifi
                         live != null -> "Saving ${live.done} of ${live.total} verses"
                         queued -> "Waiting its turn"
                         offline.isWhole(surah) -> "Saved · ${megabytes(here?.bytes ?: 0)}"
-                        here != null -> "${here.verses} of ${surah.verses} verses saved · about ${megabytes(offline.bytesLeft(surah))} to go"
-                        else -> "${surah.verses} verses · about ${megabytes(offline.bytesLeft(surah))}"
+                        here != null -> "${here.verses} of ${surah.verses} verses saved · about ${megabytes(offline.bytesLeft(listOf(surah)))} to go"
+                        else -> "${surah.verses} verses · about ${megabytes(offline.bytesLeft(listOf(surah)))}"
                     },
                     color = colors.ink2,
                     fontSize = 12.sp,

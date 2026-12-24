@@ -3024,6 +3024,9 @@ branch; then the tour, the first-time screens and Gemini.
   A download asks before using mobile data, leaves 300 MB free on the phone, and resumes where it stopped.
 - **Listening works out its verses from the list the app carries,** never from the page's drawing, which
   needs the internet the first time. Otherwise a saved sūrah couldn't play offline.
+- **Saving a sūrah saves its pages too,** each page before the sound of its verses. Found with the internet off:
+  the sound was there, but the page wouldn't open, so there was nowhere to press play. The size shown before a
+  download counts both.
 - **The tour is six steps, one thing lit at a time.** It replaced the curly arrows of September.
 - **First-time screens say only what is true today.** "100% Offline Guarantee" went with the old setup:
   pages, reciters and the listening model all need one download. Open questions stay under "Coming next"
