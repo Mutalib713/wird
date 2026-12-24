@@ -308,15 +308,14 @@ internal fun TodayCard(
 
             // Actions row
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().tourSpot(tourSpots, TourSpot.FINISH),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Primary: Recite & Verify
+                // Primary. Never "Verify": the check can't promise that (PROFILE § 5be).
                 Box(
                     modifier = Modifier
                         .weight(1.3f)
                         .height(48.dp)
-                        .tourSpot(tourSpots, TourSpot.RECITE)
                         .clip(RoundedCornerShape(24.dp))
                         .background(colors.action)
                         .clickable { onOpenPage() },
@@ -334,7 +333,7 @@ internal fun TodayCard(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Recite & Verify",
+                            text = "Recite & Review",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Medium,
                             color = colors.onAction,
@@ -384,6 +383,7 @@ internal fun JourneyCard(
     progress: Progress?,
     recent: List<DayLog>,
     onOpenProgress: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalWirdColors.current
 
@@ -397,7 +397,7 @@ internal fun JourneyCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(

@@ -85,8 +85,8 @@ internal fun PrivacySettings(
                 )
 
                 ClaySettingRow(
-                    title = "App Toolkit Tour",
-                    subtitle = "Replay the guided walkthrough of Wird's features",
+                    title = "App tour",
+                    subtitle = "See the six steps around Home again",
                     onClick = {
                         onToolkitTour()
                         onLeaveSettings()

@@ -158,6 +158,7 @@ fun HomeScreen(
                     progress = progress,
                     recent = recent,
                     onOpenProgress = onOpenProgress,
+                    modifier = Modifier.tourSpot(tourSpots, TourSpot.JOURNEY),
                 )
 
                 QuickAccess(

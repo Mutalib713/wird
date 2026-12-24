@@ -3,6 +3,7 @@ package com.mosman.wird
 import android.Manifest
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -85,7 +86,7 @@ import com.mosman.wird.ui.QuranSubView
 import com.mosman.wird.ui.CompanionTab
 import com.mosman.wird.ui.YourWirdTab
 import com.mosman.wird.ui.WirdSegment
-import com.mosman.wird.ui.ToolkitSpotlightOverlay
+import com.mosman.wird.ui.HomeTour
 import com.mosman.wird.ui.TourSpots
 import com.mosman.wird.ui.SetupScreen
 import com.mosman.wird.ui.TodayScreen
@@ -1121,12 +1122,15 @@ class MainActivity : ComponentActivity() {
                         )
 
                         if (showToolkitTour) {
-                            ToolkitSpotlightOverlay(
+                            HomeTour(
                                 spots = tourSpots,
                                 homeScroll = homeScrollState,
-                                onDismiss = {
+                                onEnd = { finished ->
                                     store.hasSeenToolkitTour = true
                                     showToolkitTour = false
+                                    val last = if (finished) "That's the tour. Today's portion is ready."
+                                    else "You can see the tour again from Settings."
+                                    Toast.makeText(this@MainActivity, last, Toast.LENGTH_LONG).show()
                                 },
                             )
                         }
@@ -1274,6 +1278,8 @@ class MainActivity : ComponentActivity() {
                         onToolkitTour = {
                             store.hasSeenToolkitTour = false
                             showToolkitTour = true
+                            // Every step is on Home or its tab bar.
+                            tab = WirdTab.HOME
                         },
                         initialDialog = settingsInitialDialog,
                         initialSubScreen = settingsInitialSubScreen,

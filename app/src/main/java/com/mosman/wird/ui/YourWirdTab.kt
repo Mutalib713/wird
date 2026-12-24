@@ -563,7 +563,7 @@ private fun ProgressSegment(
                             text = if (savedRecordingsCount > 0) {
                                 "Saved and checked on this phone"
                             } else {
-                                "Recite with Recite & Verify to save on this phone"
+                                "Recite with Recite & Review to save on this phone"
                             },
                             fontSize = 13.sp,
                             color = colors.ink2,

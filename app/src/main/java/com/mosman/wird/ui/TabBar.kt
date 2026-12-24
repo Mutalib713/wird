@@ -49,8 +49,7 @@ fun WirdBottomBar(
     androidx.compose.material3.Surface(
         modifier = modifier
             .padding(start = 20.dp, end = 20.dp, bottom = 12.dp)
-            .fillMaxWidth()
-            .tourSpot(tourSpots, TourSpot.TABS),
+            .fillMaxWidth(),
         shape = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
         color = colors.card,
         shadowElevation = 10.dp,
@@ -74,7 +73,13 @@ fun WirdBottomBar(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .then(if (tab == WirdTab.COMPANION) Modifier.tourSpot(tourSpots, TourSpot.COMPANION) else Modifier)
+                        .then(
+                            when (tab) {
+                                WirdTab.QURAN -> Modifier.tourSpot(tourSpots, TourSpot.QURAN)
+                                WirdTab.COMPANION -> Modifier.tourSpot(tourSpots, TourSpot.COMPANION)
+                                else -> Modifier
+                            },
+                        )
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
                         .clickable { onPick(tab) },
                     horizontalAlignment = Alignment.CenterHorizontally,

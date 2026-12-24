@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.toSize
  */
 
 /** The things on screen the tour points at. */
-enum class TourSpot { PORTION, RECITE, TRACK, COMPANION, TABS }
+enum class TourSpot { PORTION, FINISH, TRACK, QURAN, JOURNEY, COMPANION }
 
 /**
  * Where each [TourSpot] is right now, reported by the thing itself whenever it is drawn.

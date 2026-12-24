@@ -263,7 +263,7 @@ fun RecitationsScreen(
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Recite your daily portion with Recite & Verify to save and hear back your recitation on this phone.",
+                        text = "Recite your daily portion with Recite & Review to save and hear back your recitation on this phone.",
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
                         color = colors.ink2,
