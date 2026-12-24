@@ -36,6 +36,7 @@ import com.mosman.wird.mushaf.MushafDownloadService
 import com.mosman.wird.mushaf.MushafRepository
 import com.mosman.wird.domain.Method
 import com.mosman.wird.domain.Mushaf
+import com.mosman.wird.domain.PickedPosition
 import com.mosman.wird.domain.assignPortion
 import com.mosman.wird.domain.checkRecitation
 import com.mosman.wird.domain.pages
@@ -74,7 +75,7 @@ import com.mosman.wird.domain.Commitment
 import com.mosman.wird.domain.NudgeSchedule
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.withPlanChanges
-import com.mosman.wird.domain.verseTarget
+import com.mosman.wird.domain.notInPages
 import com.mosman.wird.ui.BookmarksScreen
 import com.mosman.wird.ui.ChatScreen
 import com.mosman.wird.ui.HomeScreen
@@ -707,7 +708,7 @@ class MainActivity : ComponentActivity() {
                 // Plan changes take effect today, not tomorrow: the portion is worked out from the
                 // track every time it is drawn. All of them together, because "switch to pages"
                 // decides whether the others can be made at all.
-                val verseTarget = activeTrack.verseTarget
+                val notInPages = activeTrack.notInPages
                 if (activeTrack.withPlanChanges(actions) != activeTrack) {
                     store.editTrack(activeTrack.id) { it.withPlanChanges(actions) }
                     refresh()
@@ -823,7 +824,7 @@ class MainActivity : ComponentActivity() {
                             progress,
                             positionLabelFor(startVerse, Mushaf.pageOf(position)),
                             isDone = isPortionDone,
-                            verseTarget = verseTarget,
+                            notInPages = notInPages,
                         ),
                     )
                 }
@@ -1291,11 +1292,8 @@ class MainActivity : ComponentActivity() {
                         onUseLocation = { askLocation.launch(Where.PERMISSION) },
                         onPositionChanged = { newVerse, newPage ->
                             store.editTrack(activeTrack.id) {
-                                it.copy(
-                                    positionUnit = (newPage.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE,
-                                    startVerseSurah = newVerse?.first,
-                                    startVerseAyah = newVerse?.second,
-                                )
+                                val unit = (newPage.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE
+                                it.movedTo(PickedPosition(unit, newVerse))
                             }
                             refresh()
                         },

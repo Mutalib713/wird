@@ -3033,5 +3033,11 @@ branch; then the tour, the first-time screens and Gemini.
   until Gemini answers them.
 - **Android's questions come when they make sense.** The microphone at the end of setup, with the reason
   first. Notifications and location only after the first finished day, or when a reminder is changed.
-- **"Use the defaults instead" starts at An-Nās, page 604,** as his design shows. The old setup's quick start
-  was An-Naba', page 582.
+- **"Use the defaults instead" starts at An-Nās, page 604.** His design showed it and he confirmed it the same
+  day. The old setup's quick start was An-Naba', page 582.
+- **No minutes on Home.** The guess ("~ 2 min", from four minutes a page) is gone, at his word.
+- **A track can repeat one sūrah** ("Repeat this sūrah" in the track editor), for habits like Al-Kahf every
+  Friday. It is always the whole sūrah, so it has no daily amount, no reading order and no percentage of the
+  Qur'an. Finishing a day doesn't move it. "Two pages a day" in the Companion leaves it alone until he says
+  "switch", as with a track that counts verses. The first-time questions don't offer it: they make one
+  everyday track.

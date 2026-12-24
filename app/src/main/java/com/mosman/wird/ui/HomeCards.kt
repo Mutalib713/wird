@@ -39,7 +39,6 @@ import com.mosman.wird.R
 import com.mosman.wird.domain.Assignment
 import com.mosman.wird.domain.amountLabel
 import com.mosman.wird.domain.doneTodayLabel
-import com.mosman.wird.domain.estimatedMinutes
 import com.mosman.wird.domain.title
 import com.mosman.wird.domain.DayLog
 import com.mosman.wird.domain.Method
@@ -167,57 +166,28 @@ internal fun TodayCard(
 
             Spacer(Modifier.height(10.dp))
 
-            // Chips row
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            // How much it is
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.field)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.field)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            imageVector = WirdIcons.Quran,
-                            contentDescription = null,
-                            tint = colors.ink2,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = assignment.amountLabel(),
-                            fontSize = 12.sp,
-                            color = colors.ink,
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(colors.field)
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) {
-                        Icon(
-                            imageVector = WirdIcons.Clock,
-                            contentDescription = null,
-                            tint = colors.ink2,
-                            modifier = Modifier.size(14.dp),
-                        )
-                        Text(
-                            text = "~ ${assignment.estimatedMinutes(portionStart)} min",
-                            fontSize = 12.sp,
-                            color = colors.ink,
-                        )
-                    }
+                    Icon(
+                        imageVector = WirdIcons.Quran,
+                        contentDescription = null,
+                        tint = colors.ink2,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = assignment.amountLabel(),
+                        fontSize = 12.sp,
+                        color = colors.ink,
+                    )
                 }
             }
 

@@ -78,6 +78,7 @@ fun ReadingTrack.plan(): ReadingPlan = ReadingPlan(
  * pages backwards looped on the pages two sūrahs share, so it is never done that way any more.
  */
 fun ReadingTrack.assignmentOn(date: LocalDate): Assignment {
+    repeatSurah?.let(SurahIndex::byNumber)?.let { return wholeSurah(it) }
     val verseTarget = customTargetVerses?.takeIf { it > 0 }
     if (verseTarget != null) {
         return verseAssignment(start = startVerseOrPosition(), count = verseTarget, direction = direction)

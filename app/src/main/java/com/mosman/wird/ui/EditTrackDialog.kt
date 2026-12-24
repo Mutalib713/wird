@@ -87,6 +87,7 @@ fun EditTrackDialog(
     }
     var pickedStart by remember { mutableStateOf<PickedPosition?>(null) }
     var direction by remember { mutableStateOf(track.direction) }
+    var repeats by remember { mutableStateOf(track.repeatSurah != null) }
 
     var showPositionPicker by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -191,21 +192,27 @@ fun EditTrackDialog(
                         onShowPositionPickerChange = { showPositionPicker = it },
                     )
 
-                    DailyTargetField(
-                        dailyUnits = dailyUnits,
-                        isCustomTarget = isCustomTarget,
-                        customVersesText = customVersesText,
-                        onDailyUnitsChange = { dailyUnits = it },
-                        onIsCustomTargetChange = { isCustomTarget = it },
-                        onCustomVersesTextChange = { customVersesText = it },
-                    )
+                    SurahIndex.byNumber(startSurahNumber)?.let { surah ->
+                        RepeatSurahField(surah, repeats, onRepeatsChange = { repeats = it })
+                    }
 
-                    ReadingOrderField(
-                        isChangingOrder = isChangingOrder,
-                        direction = direction,
-                        onIsChangingOrderChange = { isChangingOrder = it },
-                        onDirectionChange = { direction = it },
-                    )
+                    if (!repeats) {
+                        DailyTargetField(
+                            dailyUnits = dailyUnits,
+                            isCustomTarget = isCustomTarget,
+                            customVersesText = customVersesText,
+                            onDailyUnitsChange = { dailyUnits = it },
+                            onIsCustomTargetChange = { isCustomTarget = it },
+                            onCustomVersesTextChange = { customVersesText = it },
+                        )
+
+                        ReadingOrderField(
+                            isChangingOrder = isChangingOrder,
+                            direction = direction,
+                            onIsChangingOrderChange = { isChangingOrder = it },
+                            onDirectionChange = { direction = it },
+                        )
+                    }
 
                     // Save and Delete Buttons
                     Row(
@@ -257,6 +264,7 @@ fun EditTrackDialog(
                                             activeDays = activeDays,
                                             direction = direction,
                                             pickedStart = pickedStart,
+                                            repeatSurah = startSurahNumber.takeIf { repeats },
                                         )
                                         val updated = applyTrackEdit(track, changes)
                                         onSaveTrack(updated)

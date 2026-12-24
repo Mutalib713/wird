@@ -7,7 +7,6 @@ import com.mosman.wird.domain.amountLabel
 import com.mosman.wird.domain.assignPortion
 import com.mosman.wird.domain.daysLabel
 import com.mosman.wird.domain.doneTodayLabel
-import com.mosman.wird.domain.estimatedMinutes
 import com.mosman.wird.domain.reminderText
 import com.mosman.wird.domain.title
 import com.mosman.wird.domain.verseAssignment
@@ -56,13 +55,6 @@ class PortionLabelsTest {
         assertEquals("One page", pages(50, 2).amountLabel())
         assertEquals("3 pages", pages(604, 6).amountLabel())
         assertEquals("1 verse", verseAssignment(18 to 1, 1, ReadingDirection.TOWARDS_NAS).amountLabel())
-    }
-
-    @Test
-    fun minutes_follow_the_amount() {
-        assertEquals(4, pages(50, 2).estimatedMinutes())
-        assertEquals(12, pages(604, 6).estimatedMinutes())
-        assertEquals("a few short ayahs is not two whole pages", 1, verseAssignment(112 to 1, 3, ReadingDirection.TOWARDS_NAS).estimatedMinutes())
     }
 
     @Test

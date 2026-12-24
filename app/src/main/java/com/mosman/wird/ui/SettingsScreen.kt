@@ -350,7 +350,7 @@ fun SettingsScreen(
                         // A verse target is saved as verses on the track. It used to be rounded
                         // to pages here ("15 verses" became 2 pages) and the number was lost.
                         store.editTrack(activeTrack.id) {
-                            it.copy(dailyUnits = units, customTargetVerses = verses)
+                            it.copy(dailyUnits = units, customTargetVerses = verses, repeatSurah = null)
                         }
                         activeTrack = store.activeTrack()
                         readingTracks = store.getReadingTracks()
@@ -637,6 +637,7 @@ fun SettingsScreen(
                                     direction = updated.direction,
                                     startVerseSurah = updated.startVerseSurah,
                                     startVerseAyah = updated.startVerseAyah,
+                                    repeatSurah = updated.repeatSurah,
                                     reminderScheduleRaw = updated.reminderScheduleRaw,
                                 )
                             }

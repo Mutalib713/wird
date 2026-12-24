@@ -130,6 +130,7 @@ data class FirstTrack(
             weekdayUnits = emptyMap(),
             startVerseSurah = picked.verse?.first,
             startVerseAyah = picked.verse?.second,
+            repeatSurah = null,
         )
     }
 

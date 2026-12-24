@@ -78,6 +78,10 @@ fun verseAssignment(start: Pair<Int, Int>, count: Int, direction: ReadingDirecti
     )
 }
 
+/** All of [surah], and the same again next time. For a track that repeats ([ReadingTrack.repeatSurah]). */
+fun wholeSurah(surah: Surah): Assignment =
+    verseAssignment(surah.number to 1, surah.verses, ReadingDirection.TOWARDS_NAS).copy(nextVerse = surah.number to 1)
+
 /**
  * Surahs this portion touches, in reading order. More than one when it crosses a boundary.
  *

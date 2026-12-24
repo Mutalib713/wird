@@ -70,6 +70,11 @@ data class ReadingTrack(
     val startVerseSurah: Int? = null,
     /** Optional starting Ayah number */
     val startVerseAyah: Int? = null,
+    /**
+     * The sūrah this track reads whole every time it is due, like Al-Kahf on Fridays. Null for a track that
+     * moves on. It wins over [dailyUnits] and [customTargetVerses]. Set it with [repeating].
+     */
+    val repeatSurah: Int? = null,
     /** Optional independent reminder schedule for this track */
     val reminderScheduleRaw: String? = null,
     /** When frozen, track streak remains protected and dormant */
@@ -92,16 +97,27 @@ data class ReadingTrack(
         // the day log is the record, and a second copy is what drifted.
         if (startVerseSurah != null) put("startVerseSurah", startVerseSurah)
         if (startVerseAyah != null) put("startVerseAyah", startVerseAyah)
+        if (repeatSurah != null) put("repeatSurah", repeatSurah)
         if (reminderScheduleRaw != null) put("reminderScheduleRaw", reminderScheduleRaw)
         put("isFrozen", isFrozen)
     }
 
     val pageNumber: Int get() = Mushaf.pageOf(positionUnit)
 
-    fun surahName(): String {
-        val page = pageNumber
-        val surahs = SurahIndex.on(page)
-        return surahs.firstOrNull()?.name ?: "Page $page"
+    fun surahName(): String = SurahIndex.byNumber(startVerseOrPosition().first)?.name ?: "Page $pageNumber"
+
+    /** This track, put at the start of [surah] and reading all of it every time. */
+    fun repeating(surah: Int): ReadingTrack = copy(
+        repeatSurah = surah,
+        positionUnit = VerseIndex.unitOf(surah to 1),
+        startVerseSurah = surah,
+        startVerseAyah = 1,
+    )
+
+    /** This track, put at [place] by the reader. One that repeats now repeats the sūrah picked. */
+    fun movedTo(place: PickedPosition): ReadingTrack {
+        val moved = copy(positionUnit = place.unit, startVerseSurah = place.verse?.first, startVerseAyah = place.verse?.second)
+        return if (repeatSurah == null) moved else moved.repeating(moved.startVerseOrPosition().first)
     }
 
     fun scheduleLabel(): String {
@@ -157,6 +173,7 @@ data class ReadingTrack(
                 } ?: emptyMap(),
                 startVerseSurah = sSurah,
                 startVerseAyah = sAyah,
+                repeatSurah = json.optInt("repeatSurah", 0).takeIf { it in 1..114 },
                 reminderScheduleRaw = json.optString("reminderScheduleRaw").takeIf { it.isNotEmpty() },
                 isFrozen = json.optBoolean("isFrozen", false),
             )
@@ -236,6 +253,8 @@ data class TrackEditChanges(
     val activeDays: Set<DayOfWeek>,
     val direction: ReadingDirection,
     val pickedStart: PickedPosition? = null,
+    /** The sūrah to repeat, or null for a track that moves on. */
+    val repeatSurah: Int? = null,
 )
 
 /**
@@ -243,21 +262,17 @@ data class TrackEditChanges(
  * If [changes.pickedStart] is null, positionUnit, startVerseSurah and startVerseAyah are preserved untouched.
  */
 fun applyTrackEdit(current: ReadingTrack, changes: TrackEditChanges): ReadingTrack {
-    val finalCustomVerses = if (changes.isCustomTarget) changes.customTargetVerses else null
-    val newPosition = changes.pickedStart?.unit ?: current.positionUnit
-    val newStartSurah = if (changes.pickedStart != null) changes.pickedStart.verse?.first else current.startVerseSurah
-    val newStartAyah = if (changes.pickedStart != null) changes.pickedStart.verse?.second else current.startVerseAyah
-    return current.copy(
+    val edited = current.copy(
         name = changes.name,
         type = changes.type,
         intention = changes.intention,
-        customTargetVerses = finalCustomVerses,
+        customTargetVerses = if (changes.isCustomTarget) changes.customTargetVerses else null,
         dailyUnits = changes.dailyUnits,
         activeDays = changes.activeDays,
         direction = changes.direction,
-        positionUnit = newPosition,
-        startVerseSurah = newStartSurah,
-        startVerseAyah = newStartAyah,
+        repeatSurah = null,
     )
+    val placed = changes.pickedStart?.let(edited::movedTo) ?: edited
+    return changes.repeatSurah?.let(placed::repeating) ?: placed
 }
 

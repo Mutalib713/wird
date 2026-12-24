@@ -45,6 +45,8 @@ class TrackDay(private val store: WirdStore, private val days: DayLogStore) {
         // Read before the row goes, or an undone page portion forgets its start ayah (B5).
         val savedFirstVerse = days.firstVerseFor(date, track.id)
         days.clear(date, track.id)
+        // A track that repeats never moved on, and it may be set to another sūrah by now.
+        if (track.repeatSurah != null) return
         val verses = portion.verses
         if (verses != null) {
             store.rewindTrackToVerse(track.id, verses.first())

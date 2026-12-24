@@ -1,7 +1,6 @@
 package com.mosman.wird.domain
 
 import java.time.LocalDate
-import kotlin.math.ceil
 
 /*
  * Portions and tracks in words, the same way on every screen.
@@ -29,24 +28,11 @@ fun Assignment.title(startVerse: Pair<Int, Int>? = null): String {
 fun Assignment.amountLabel(): String =
     verses?.let { versesLabel(it.size) } ?: unitsLabel(units).replaceFirstChar(Char::uppercase)
 
-/**
- * About how long it takes, from the share of each page it covers.
- *
- * Four minutes a page is a rough guess, not a measurement (open question Q3 in the design brief).
- */
-fun Assignment.estimatedMinutes(startVerse: Pair<Int, Int>? = null): Int {
-    val keys = portionKeys(startVerse).toSet()
-    val pagesRead = pages.sumOf { page ->
-        val onPage = VerseIndex.versesOn(page).map { "${it.first}:${it.second}" }
-        if (onPage.isEmpty()) 0.0 else onPage.count { it in keys } / onPage.size.toDouble()
-    }
-    return ceil(pagesRead * MINUTES_A_PAGE).toInt().coerceAtLeast(1)
-}
-
-private const val MINUTES_A_PAGE = 4
-
-/** This track's daily amount: "10 verses" or "one page". */
-fun ReadingTrack.amountLabel(): String = verseTarget?.let(::versesLabel) ?: unitsLabel(dailyUnits)
+/** This track's daily amount: "All of Al-Kahf", "10 verses" or "one page". */
+fun ReadingTrack.amountLabel(): String =
+    repeatSurah?.let(SurahIndex::byNumber)?.let { "All of ${it.name}" }
+        ?: verseTarget?.let(::versesLabel)
+        ?: unitsLabel(dailyUnits)
 
 /** "Every day", or the days it is set to, like "Mon–Thu". */
 fun ReadingTrack.daysLabel(): String =

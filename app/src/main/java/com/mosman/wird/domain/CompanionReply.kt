@@ -32,8 +32,8 @@ fun replyFor(
     positionLabel: String,
     today: LocalDate = LocalDate.now(),
     isDone: Boolean = false,
-    /** Set when the track counts verses, which pages cannot change without a "switch". */
-    verseTarget: Int? = null,
+    /** [ReadingTrack.notInPages]: set when a page amount can't change this track without a "switch". */
+    notInPages: String? = null,
 ): String = when (action) {
     // When the wird is already done, commitment / decline / mark-done replies acknowledge
     // that rather than responding as if the day is still open. Sacred Rule 3: never make
@@ -65,8 +65,8 @@ fun replyFor(
 
     // The amount is said back in words rather than confirmed, for the reason in the header:
     // "a page and a half" is how you find out it heard "one and a half pages" as three.
-    is CompanionAction.ChangePlan -> if (verseTarget != null && !action.switchToPages) {
-        "This track counts verses, $verseTarget a day, so I left it as it is. " +
+    is CompanionAction.ChangePlan -> if (notInPages != null && !action.switchToPages) {
+        "This track $notInPages, so I left it as it is. " +
             "To count pages instead, say \"switch to ${unitsLabel(action.units)} a day\"."
     } else {
         "${sentenceCase(unitsLabel(action.units))} a day from now on."
@@ -75,8 +75,8 @@ fun replyFor(
     is CompanionAction.ChangeDayPlan -> {
         val day = "${dayName(action.day)}s"
         when {
-            verseTarget != null ->
-                "This track counts verses, $verseTarget every day, so I can't set $day in pages. " +
+            notInPages != null ->
+                "This track $notInPages, so I can't set $day in pages. " +
                     "To count pages instead, say \"switch to one page a day\"."
             action.units == null -> "$day go back to your usual amount."
             else -> "$day are ${unitsLabel(action.units)} now."
@@ -159,19 +159,19 @@ fun replyForAll(
     positionLabel: String,
     today: LocalDate = LocalDate.now(),
     isDone: Boolean = false,
-    verseTarget: Int? = null,
+    notInPages: String? = null,
 ): String {
     // "Switch to one page a day, half on Fridays": once it counts pages, both changes hold.
-    val target = verseTarget.takeUnless { actions.any { it is CompanionAction.ChangePlan && it.switchToPages } }
+    val stillNotInPages = notInPages.takeUnless { actions.any { it is CompanionAction.ChangePlan && it.switchToPages } }
     if (actions.size <= 1) {
         val only = actions.firstOrNull() ?: return replyFor(
             CompanionAction.NotUnderstood(""), progress, positionLabel, today, isDone,
         )
-        return replyFor(only, progress, positionLabel, today, isDone, target)
+        return replyFor(only, progress, positionLabel, today, isDone, stillNotInPages)
     }
 
     val (missed, understood) = actions.partition { it is CompanionAction.NotUnderstood }
-    val done = understood.joinToString(" ") { replyFor(it, progress, positionLabel, today, isDone, target) }
+    val done = understood.joinToString(" ") { replyFor(it, progress, positionLabel, today, isDone, stillNotInPages) }
     if (missed.isEmpty()) return done
 
     val quoted = missed

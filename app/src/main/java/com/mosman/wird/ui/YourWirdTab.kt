@@ -297,8 +297,8 @@ private fun TracksSegment(
 
         // Where you are card
         val currentPage = Mushaf.pageOf(activeTrack.positionUnit)
-        val pct = VerseIndex.partBehind(activeTrack.startVerseOrPosition(), activeTrack.direction)
-        val pctFormatted = String.format(Locale.getDefault(), "%.1f%%", pct * 100f)
+        // One that repeats a sūrah isn't on its way through the Qur'an, so it has no part of it behind.
+        val pct = if (activeTrack.repeatSurah != null) null else VerseIndex.partBehind(activeTrack.startVerseOrPosition(), activeTrack.direction)
 
         val activeTrackLogs = logs.filter { it.trackId == activeTrack.id }
         val totalDays = activeTrackLogs.map { it.date }.distinct().size
@@ -334,38 +334,43 @@ private fun TracksSegment(
                         )
                         Text(
                             // Beside "of 604", a back-to-front track's small percentage looks wrong.
-                            text = when (activeTrack.direction) {
-                                ReadingDirection.TOWARDS_NAS -> "Page $currentPage of ${Mushaf.PAGES}"
-                                ReadingDirection.TOWARDS_FATIHAH -> "Page $currentPage, reading towards Al-Fātiḥah"
+                            text = when {
+                                pct == null -> "${activeTrack.amountLabel()}, every time"
+                                activeTrack.direction == ReadingDirection.TOWARDS_NAS -> "Page $currentPage of ${Mushaf.PAGES}"
+                                else -> "Page $currentPage, reading towards Al-Fātiḥah"
                             },
                             fontSize = 13.sp,
                             color = colors.ink2,
                         )
                     }
-                    Text(
-                        text = pctFormatted,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.ink,
-                    )
+                    if (pct != null) {
+                        Text(
+                            text = String.format(Locale.getDefault(), "%.1f%%", pct * 100f),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.ink,
+                        )
+                    }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                if (pct != null) {
+                    Spacer(Modifier.height(12.dp))
 
-                // Track progress bar
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(colors.field),
-                ) {
+                    // Track progress bar
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(pct)
+                            .fillMaxWidth()
                             .height(6.dp)
-                            .background(colors.action, RoundedCornerShape(3.dp)),
-                    )
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(colors.field),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(pct)
+                                .height(6.dp)
+                                .background(colors.action, RoundedCornerShape(3.dp)),
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))

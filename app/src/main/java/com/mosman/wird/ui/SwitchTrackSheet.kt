@@ -153,7 +153,7 @@ fun SwitchTrackSheet(
                                     color = colors.ink,
                                 )
                                 Text(
-                                    text = "${track.type.label} · ${track.daysLabel()}\n${track.amountLabel()} / day",
+                                    text = "${track.type.label} · ${track.daysLabel()}\n${track.amountLabel()}${if (track.repeatSurah == null) " / day" else ""}",
                                     fontSize = 13.sp,
                                     lineHeight = 17.sp,
                                     color = colors.ink2,

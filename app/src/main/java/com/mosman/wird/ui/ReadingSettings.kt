@@ -41,6 +41,7 @@ import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.NudgeSchedule
 import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.ReadingPlan
+import com.mosman.wird.domain.amountLabel
 import com.mosman.wird.domain.label
 import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.TrackScheduleMode
@@ -121,7 +122,10 @@ internal fun ReadingSettings(
 
                 ClaySettingRow(
                     title = "Daily reading target",
-                    subtitle = activeTrack.customTargetVerses?.let { "$it verses a day" } ?: amountLabel(plan.defaultUnits),
+                    subtitle = when {
+                        activeTrack.repeatSurah != null -> activeTrack.amountLabel()
+                        else -> activeTrack.customTargetVerses?.let { "$it verses a day" } ?: amountLabel(plan.defaultUnits)
+                    },
                     onClick = { onOpenDialog(SettingsDialog.DAILY_TARGET) },
                 )
 
@@ -131,17 +135,20 @@ internal fun ReadingSettings(
                     onClick = { onOpenDialog(SettingsDialog.READING_METHOD) },
                 )
 
-                ClaySettingRow(
-                    title = "Reading order",
-                    subtitle = directionLabel(direction),
-                    onClick = { onOpenDialog(SettingsDialog.READING_DIRECTION) },
-                )
+                // A track that repeats a sūrah reads all of it every time, so neither of these would change anything.
+                if (activeTrack.repeatSurah == null) {
+                    ClaySettingRow(
+                        title = "Reading order",
+                        subtitle = directionLabel(direction),
+                        onClick = { onOpenDialog(SettingsDialog.READING_DIRECTION) },
+                    )
 
-                ClaySettingRow(
-                    title = "Weekly reading schedule",
-                    subtitle = weeklyScheduleLabel(plan),
-                    onClick = { onOpenDialog(SettingsDialog.WEEKLY_SCHEDULE) },
-                )
+                    ClaySettingRow(
+                        title = "Weekly reading schedule",
+                        subtitle = weeklyScheduleLabel(plan),
+                        onClick = { onOpenDialog(SettingsDialog.WEEKLY_SCHEDULE) },
+                    )
+                }
 
                 ClaySettingRow(
                     title = "Adjust ayah font size",

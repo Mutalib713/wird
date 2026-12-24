@@ -5,6 +5,7 @@ import com.mosman.wird.domain.CompanionBrain
 import com.mosman.wird.domain.NudgeSchedule
 import com.mosman.wird.domain.Prayer
 import com.mosman.wird.domain.ReadingTrack
+import com.mosman.wird.domain.notInPages
 import com.mosman.wird.domain.replyForAll
 import com.mosman.wird.domain.surahNamedIn
 import com.mosman.wird.domain.verseAnswered
@@ -119,7 +120,7 @@ class CompanionUnderstandingTest {
     fun pages_do_not_quietly_fail_on_a_verse_track() {
         val asked = listOf(said("two pages a day"))
         assertEquals("nothing changes until they say switch", tenVerses, tenVerses.withPlanChanges(asked))
-        val reply = replyForAll(asked, null, "", verseTarget = 10)
+        val reply = replyForAll(asked, null, "", notInPages = tenVerses.notInPages)
         assertTrue(reply, reply.contains("10 a day") && reply.contains("switch to 2 pages a day"))
         assertFalse(reply, reply.contains("from now on"))
     }
@@ -131,7 +132,7 @@ class CompanionUnderstandingTest {
         assertNull(changed.customTargetVerses)
         assertEquals(4, changed.dailyUnits)
         assertEquals(mapOf(DayOfWeek.FRIDAY to 1), changed.weekdayUnits)
-        assertEquals("2 pages a day from now on. Fridays are half a page now.", replyForAll(asked, null, "", verseTarget = 10))
+        assertEquals("2 pages a day from now on. Fridays are half a page now.", replyForAll(asked, null, "", notInPages = tenVerses.notInPages))
     }
 
     @Test

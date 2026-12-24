@@ -329,35 +329,6 @@ object WirdIcons {
         }.build()
     }
 
-    /** Clock icon. */
-    val Clock: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Clock",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f,
-        ).apply {
-            path(
-                fill = null,
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            ) {
-                moveTo(12f, 22f)
-                curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
-                curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
-                curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
-                curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
-                close()
-                moveTo(12f, 6f)
-                verticalLineTo(12f)
-                lineTo(15.5f, 14f)
-            }
-        }.build()
-    }
-
     /** Play icon. */
     val Play: ImageVector by lazy {
         ImageVector.Builder(

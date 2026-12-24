@@ -49,7 +49,8 @@ on Saturday and Sunday). Each keeps its own place and its own streak.
 
 - **Goal:** read (*tilāwah*), memorize (*ḥifẓ*) or review (*murāja'ah*).
 - **Amount:** half a page, one page, two pages, or a number of verses, with exceptions for single
-  weekdays ("half a page on Fridays").
+  weekdays ("half a page on Fridays"). Or turn on *Repeat this sūrah* and the track reads one whole sūrah
+  every time it is due, like Al-Kahf every Friday.
 - **Order:** forwards from Al-Fātiḥah, or madrasa order, from An-Nās back towards Al-Fātiḥah.
   In madrasa order each sūrah is still read from its first ayah. At half a page a day, Juz' ʿAmma
   comes one short sūrah a day (An-Nās, then Al-Falaq, then Al-Ikhlāṣ); at a page a day it is
