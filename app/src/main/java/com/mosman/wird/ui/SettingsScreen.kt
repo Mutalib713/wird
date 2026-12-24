@@ -37,6 +37,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -61,6 +63,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -108,6 +111,10 @@ import com.mosman.wird.data.encodeSchedule
 /** Sub-screens within the Settings flow. */
 enum class SettingsSubScreen {
     MAIN,
+    READING,
+    NOTIFICATIONS,
+    AUDIO_DOWNLOADS,
+    DATA_PRIVACY,
     POSITION_PICKER,
     AUDIO_MANAGER,
 }
@@ -206,8 +213,9 @@ fun SettingsScreen(
     val store = remember(context) { WirdStore(context) }
     val colors = LocalWirdColors.current
     val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
-    val groundColor = if (isDark) Color(0xFF08100D) else Color(0xFFF7F4EB)
+    val groundColor = colors.field
     val liveMushafProgress by com.mosman.wird.mushaf.MushafDownloadService.mushafProgress.collectAsState()
+    val liveModelProgress by com.mosman.wird.mushaf.MushafDownloadService.modelProgress.collectAsState()
 
     // Current sub-screen
     var subScreen by remember(initialSubScreen) { mutableStateOf(initialSubScreen) }
@@ -256,8 +264,8 @@ fun SettingsScreen(
         }
     }
 
-    // Intercept back button when inside a modal dialog, sub-screen, or page picker
-    BackHandler(enabled = activeDialog != null || subScreen != SettingsSubScreen.MAIN || pickingPageForSurah != null) {
+    // Intercept back button when inside a modal dialog, sub-screen, page picker, or on main settings
+    BackHandler(enabled = true) {
         if (activeDialog != null) {
             activeDialog = null
         } else if (pickingPageForSurah != null) {
@@ -265,8 +273,10 @@ fun SettingsScreen(
         } else if (subScreen == SettingsSubScreen.POSITION_PICKER && positionSearchActive) {
             positionSearchActive = false
             positionQuery = ""
-        } else {
+        } else if (subScreen != SettingsSubScreen.MAIN) {
             subScreen = SettingsSubScreen.MAIN
+        } else {
+            onBack()
         }
     }
 
@@ -283,57 +293,16 @@ fun SettingsScreen(
             // 1. MAIN SETTINGS SCREEN
             // ================================================================
             SettingsSubScreen.MAIN -> {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    // Top Bar with tactile clay back button
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clayCard(
-                                    shape = CircleShape,
-                                    backgroundColor = if (isDark) Color(0xFF16251E) else Color.White,
-                                    highlightColor = Color.White.copy(alpha = if (isDark) 0.15f else 0.95f),
-                                    shadowColor = if (isDark) Color.Black.copy(alpha = 0.5f) else Color(0xFF8C7D6B).copy(alpha = 0.22f),
-                                    elevation = 3.dp,
-                                )
-                                .clickable(onClick = onBack),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = if (isDark) Color(0xFF93DB7A) else Color(0xFF1E3F32),
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-
-                        Spacer(Modifier.width(16.dp))
-
-                        Text(
-                            text = "Settings",
-                            color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.5).sp,
-                        )
-                    }
-
-                    // Scrollable Settings Sections
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp, vertical = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-
-                        // 1. Display Settings
-                        ClaySection(title = "Display Settings") {
+                NewLookSettingsMain(
+                    onBack = onBack,
+                    onOpenReading = { subScreen = SettingsSubScreen.READING },
+                    onOpenNotifications = { subScreen = SettingsSubScreen.NOTIFICATIONS },
+                    onOpenAudio = { subScreen = SettingsSubScreen.AUDIO_DOWNLOADS },
+                    onOpenPrivacy = { subScreen = SettingsSubScreen.DATA_PRIVACY },
+                    onOpenAbout = { activeDialog = SettingsDialog.ABOUT_WIRD },
+                    versionName = "Version $versionName",
+                    displayContent = {
+                        ClaySection(title = "Display") {
                             ClaySettingRow(
                                 title = "Lock screen orientation",
                                 subtitle = if (lockOrientation) "Screen orientation is locked" else "Screen rotates freely with device orientation",
@@ -494,8 +463,26 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    },
+                )
+            }
 
-                        // 2. Reading Tracks & Schedules
+            SettingsSubScreen.READING -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    SettingsSubTopBar(
+                        title = "Reading Preferences",
+                        onBack = { subScreen = SettingsSubScreen.MAIN },
+                        isDark = isDark,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
+                        // 1. Reading Tracks & Schedules
                         ClaySection(title = "Reading Tracks & Schedules") {
                             val tracksCount = readingTracks.size
                             val tracksSummary = if (tracksCount == 0) {
@@ -521,7 +508,7 @@ fun SettingsScreen(
                             )
                         }
 
-                        // 3. Reading Preferences
+                        // 2. Reading Preferences
                         ClaySection(title = "Reading Preferences") {
                             ClaySettingRow(
                                 title = "Starting point",
@@ -705,7 +692,26 @@ fun SettingsScreen(
                             )
                         }
 
-                        // 4. Download Options
+                        Spacer(Modifier.height(32.dp))
+                    }
+                }
+            }
+
+            SettingsSubScreen.AUDIO_DOWNLOADS -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    SettingsSubTopBar(
+                        title = "Audio & Downloads",
+                        onBack = { subScreen = SettingsSubScreen.MAIN },
+                        isDark = isDark,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
                         ClaySection(title = "Download Options") {
                             ClaySettingRow(
                                 title = "Streaming",
@@ -760,12 +766,15 @@ fun SettingsScreen(
                             val (pages, bytes) = cachedPages
                             val whole = Mushaf.PAGES
                             val live = liveMushafProgress
+                            val liveModel = liveModelProgress
                             val pagesSubtitle = if (downloading != null || live != null) {
                                 val done = live?.done ?: downloading?.first ?: 0
                                 val total = live?.total ?: downloading?.second ?: whole
                                 val mbDone = String.format(java.util.Locale.US, "%.1f", (live?.bytesDownloaded ?: 0L).toFloat() / (1024 * 1024))
                                 val mbTotal = String.format(java.util.Locale.US, "%.1f", (live?.totalBytes ?: com.mosman.wird.mushaf.MushafDownloadService.ESTIMATED_TOTAL_BYTES).toFloat() / (1024 * 1024))
                                 "Downloading $done of $total pages · $mbDone / $mbTotal MB"
+                            } else if (liveModel != null) {
+                                "Recitation checker is downloading · wait for it to finish"
                             } else if (pages >= whole) {
                                 "All 604 pages saved · they open without data (${megabytes(bytes)})"
                             } else {
@@ -777,6 +786,8 @@ fun SettingsScreen(
                                 onClick = {
                                     if (downloading != null || live != null) {
                                         com.mosman.wird.mushaf.MushafDownloadService.stop(context)
+                                    } else if (liveModel != null) {
+                                        android.widget.Toast.makeText(context, "Recitation checker is currently downloading. Please wait for it to finish.", android.widget.Toast.LENGTH_SHORT).show()
                                     } else if (pages < whole) {
                                         onDownloadAll()
                                     }
@@ -785,7 +796,26 @@ fun SettingsScreen(
                             )
                         }
 
-                        // 5. Reminders
+                        Spacer(Modifier.height(32.dp))
+                    }
+                }
+            }
+
+            SettingsSubScreen.NOTIFICATIONS -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    SettingsSubTopBar(
+                        title = "Notifications",
+                        onBack = { subScreen = SettingsSubScreen.MAIN },
+                        isDark = isDark,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
                         ClaySection(title = "Reminders") {
                             val activeTrackSchedule = activeTrack.reminderScheduleRaw?.let(::decodeSchedule) ?: schedule
                             ClaySettingRow(
@@ -852,7 +882,26 @@ fun SettingsScreen(
                             )
                         }
 
-                        // 6. Advanced & Data
+                        Spacer(Modifier.height(32.dp))
+                    }
+                }
+            }
+
+            SettingsSubScreen.DATA_PRIVACY -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    SettingsSubTopBar(
+                        title = "Data & Privacy",
+                        onBack = { subScreen = SettingsSubScreen.MAIN },
+                        isDark = isDark,
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                    ) {
                         ClaySection(title = "Advanced & Data") {
                             ClaySettingRow(
                                 title = "Export everything",
@@ -1463,9 +1512,11 @@ fun SettingsScreen(
                     onSelect = { units, verses ->
                         // A verse target is saved as verses on the track. It used to be rounded
                         // to pages here ("15 verses" became 2 pages) and the number was lost.
-                        val updated = activeTrack.copy(dailyUnits = units, customTargetVerses = verses)
-                        store.updateTrack(updated)
-                        activeTrack = updated
+                        store.editTrack(activeTrack.id) {
+                            it.copy(dailyUnits = units, customTargetVerses = verses)
+                        }
+                        activeTrack = store.activeTrack()
+                        readingTracks = store.getReadingTracks()
                         onLifeSpacesChanged()
                     },
                     onDismiss = { activeDialog = null },
@@ -1571,10 +1622,11 @@ fun SettingsScreen(
                         // onSchedule(), which overwrote the DEFAULT reminder every other track
                         // follows: saving 2 pm for a new track moved Daily Reading to 2 pm too.
                         // Found on the emulator, 2026-10-03.
-                        val updated = track.copy(reminderScheduleRaw = encodeSchedule(newSchedule))
-                        store.updateTrack(updated)
+                        store.editTrack(track.id) {
+                            it.copy(reminderScheduleRaw = encodeSchedule(newSchedule))
+                        }
                         readingTracks = store.getReadingTracks()
-                        if (activeTrack.id == updated.id) activeTrack = updated
+                        activeTrack = store.activeTrack()
                         onLifeSpacesChanged()
                         com.mosman.wird.nudge.NudgeScheduler.arm(context)
                         activeDialog = null
@@ -1620,6 +1672,8 @@ fun SettingsScreen(
                     onSelect = { chosen ->
                         if (chosen in downloadedModels) {
                             onUseModel(chosen)
+                        } else if (liveMushafProgress != null) {
+                            android.widget.Toast.makeText(context, "Mushaf pages are currently downloading. Please wait for them to finish.", android.widget.Toast.LENGTH_SHORT).show()
                         } else if (onGetModel != null) {
                             onGetModel(chosen)
                         }
@@ -2113,9 +2167,8 @@ fun SettingsScreen(
             }
 
             SettingsDialog.ABOUT_WIRD -> {
-                AboutWirdDialog(
-                    onOpenPrivacyPledge = { activeDialog = SettingsDialog.PRIVACY_PLEDGE },
-                    onDismiss = { activeDialog = null },
+                AboutScreen(
+                    onBack = { activeDialog = null },
                 )
             }
 
@@ -2205,7 +2258,21 @@ fun SettingsScreen(
                     existingTrackNames = otherTrackNames,
                     onSaveTrack = { updated ->
                         if (isExisting) {
-                            store.updateTrack(updated)
+                            store.editTrack(updated.id) { current ->
+                                current.copy(
+                                    name = updated.name,
+                                    type = updated.type,
+                                    intention = updated.intention,
+                                    customTargetVerses = updated.customTargetVerses,
+                                    activeDays = updated.activeDays,
+                                    positionUnit = updated.positionUnit,
+                                    dailyUnits = updated.dailyUnits,
+                                    direction = updated.direction,
+                                    startVerseSurah = updated.startVerseSurah,
+                                    startVerseAyah = updated.startVerseAyah,
+                                    reminderScheduleRaw = updated.reminderScheduleRaw,
+                                )
+                            }
                             activeDialog = null
                         } else {
                             store.addTrack(updated)
@@ -2275,30 +2342,23 @@ fun ClaySection(
     content: @Composable () -> Unit,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = title.uppercase(),
-            color = if (isDark) Color(0xFF8FA597) else Color(0xFF245847),
+            color = colors.action,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = 1.2.sp,
             modifier = Modifier.padding(start = 6.dp, bottom = 8.dp),
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clayCard(
-                    shape = RoundedCornerShape(24.dp),
-                    backgroundColor = if (isDark) Color(0xFF14221B) else Color.White,
-                    highlightColor = Color.White.copy(alpha = if (isDark) 0.08f else 0.95f),
-                    shadowColor = if (isDark) Color.Black.copy(alpha = 0.45f) else Color(0xFF8C7D6B).copy(alpha = 0.18f),
-                    elevation = 4.dp,
-                )
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+        Card(
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = colors.card),
+            border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+            modifier = Modifier.fillMaxWidth(),
         ) {
-            Column {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
                 content()
             }
         }
@@ -2315,7 +2375,6 @@ fun ClaySettingRow(
     enabled: Boolean = true,
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
 
     Column(
         modifier = Modifier
@@ -2336,14 +2395,14 @@ fun ClaySettingRow(
             ) {
                 Text(
                     text = title,
-                    color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
+                    color = colors.ink,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(2.5.dp))
                 Text(
                     text = subtitle,
-                    color = if (isDark) Color(0xFF9CAFA4) else Color(0xFF6A7C73),
+                    color = colors.ink2,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                 )
@@ -2354,7 +2413,7 @@ fun ClaySettingRow(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = if (isDark) Color(0xFF557766) else Color(0xFF9CAFA4),
+                    tint = colors.ink2,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -2365,7 +2424,7 @@ fun ClaySettingRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(if (isDark) Color(0xFF1B2E24) else Color(0xFFF1ECE1)),
+                .background(colors.rule),
         )
     }
 }
@@ -2377,16 +2436,17 @@ fun ClaySwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val colors = LocalWirdColors.current
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 20.dp else 2.dp,
         label = "switchThumb",
     )
     val trackBg = if (!enabled) {
-        Color(0xFF8C7D6B).copy(alpha = 0.3f)
+        colors.chip.copy(alpha = 0.5f)
     } else if (checked) {
-        Color(0xFF2D6B52)
+        colors.action
     } else {
-        Color(0xFFD8D2C4)
+        colors.chip
     }
 
     Box(
@@ -2401,14 +2461,8 @@ fun ClaySwitch(
             modifier = Modifier
                 .offset { IntOffset(x = thumbOffset.roundToPx(), y = 0) }
                 .size(22.dp)
-                .clayCard(
-                    shape = CircleShape,
-                    backgroundColor = Color.White,
-                    highlightColor = Color.White.copy(alpha = 0.95f),
-                    shadowColor = Color.Black.copy(alpha = 0.35f),
-                    elevation = 2.dp,
-                    strokeWidth = 0.5.dp,
-                ),
+                .clip(CircleShape)
+                .background(Color.White),
         )
     }
 }
@@ -3537,6 +3591,22 @@ private fun AboutWirdDialog(
                         }
                     }
 
+                    Spacer(Modifier.height(12.dp))
+
+                    Text(
+                        text = "Header photos:",
+                        color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "The Ghana National Mosque, Accra.\nDay: Amuzujoe. Sunset: Warmglow. Both under CC BY-SA 4.0, cropped and resized for the app.",
+                        color = if (isDark) Color(0xFF8FA597) else Color(0xFF556C60),
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    )
+
                     Spacer(Modifier.height(18.dp))
 
                     Row(
@@ -3658,3 +3728,45 @@ fun positionLabelFor(startVerse: Pair<Int, Int>?, page: Int): String {
 }
 
 fun clampPage(page: Int): Int = page.coerceIn(1, Mushaf.PAGES)
+
+@Composable
+private fun SettingsSubTopBar(
+    title: String,
+    onBack: () -> Unit,
+    isDark: Boolean = false,
+) {
+    val colors = LocalWirdColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(onClick = onBack),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = WirdIcons.Back,
+                contentDescription = "Back",
+                tint = colors.ink,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        Text(
+            text = title,
+            style = TextStyle(
+                fontFamily = FontFamily.Serif,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.ink,
+            ),
+        )
+    }
+}

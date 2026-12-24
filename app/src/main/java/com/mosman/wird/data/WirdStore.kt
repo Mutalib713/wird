@@ -51,12 +51,14 @@ enum class ReadingMode { READING, MEMORISING }
  * manifest's three backup exclusions make sure Android does not quietly copy it to Drive
  * either.
  */
-class WirdStore(context: Context) {
-
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    /** The record of finished days. Each track's streak and total are worked out from it. */
-    private val days = DayLogStore(context)
+class WirdStore(
+    private val prefs: android.content.SharedPreferences,
+    private val days: DayLogStore,
+) {
+    constructor(context: Context) : this(
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE),
+        DayLogStore(context),
+    )
 
     init {
         migrateRecordsOnce()
@@ -184,43 +186,72 @@ class WirdStore(context: Context) {
      * unparseable reads as no commitment rather than throwing — a corrupt preference must
      * not stop the app opening.
      */
-    var commitment: Commitment?
-        get() {
-            val raw = prefs.getString(KEY_COMMITMENT, null) ?: return null
-            return runCatching {
-                // The older two-field form had no schedule. Read it rather than drop it:
-                // losing a promise on upgrade would lose a day of PLAN task 21's evidence.
-                if (!raw.contains(FIELD)) {
-                    val spoken = raw.substringAfter(' ')
-                    if (spoken.isBlank()) return@runCatching null
-                    return@runCatching Commitment(spoken, LocalDateTime.parse(raw.substringBefore(' ')))
-                }
-                val parts = raw.split(FIELD)
-                val spoken = parts[2]
-                if (spoken.isBlank()) null
-                else Commitment(
-                    spoken = spoken,
-                    madeAt = LocalDateTime.parse(parts[0]),
-                    schedule = parts[1].takeIf { it.isNotBlank() }?.let(::decodeSchedule),
-                )
-            }.getOrNull()
-        }
-        set(value) = prefs.edit {
-            if (value == null) {
-                remove(KEY_COMMITMENT)
-            } else {
-                // Spoken text goes last because it is the only field that can contain
-                // anything; a separator that cannot appear in the middle of a date or a
-                // schedule cannot be spoofed by what someone types.
-                putString(
-                    KEY_COMMITMENT,
-                    listOf(
-                        value.madeAt.toString(),
-                        value.schedule?.let(::encodeSchedule).orEmpty(),
-                        value.spoken,
-                    ).joinToString(FIELD),
-                )
+    private fun parseCommitment(raw: String?): Commitment? {
+        if (raw == null) return null
+        return runCatching {
+            if (!raw.contains(FIELD)) {
+                val spoken = raw.substringAfter(' ')
+                if (spoken.isBlank()) return@runCatching null
+                return@runCatching Commitment(spoken, LocalDateTime.parse(raw.substringBefore(' ')))
             }
+            val parts = raw.split(FIELD, limit = 3)
+            val spoken = parts.getOrNull(2).orEmpty()
+            if (spoken.isBlank()) null
+            else Commitment(
+                spoken = spoken,
+                madeAt = LocalDateTime.parse(parts[0]),
+                schedule = parts[1].takeIf { it.isNotBlank() }?.let(::decodeSchedule),
+            )
+        }.getOrNull()
+    }
+
+    private fun serializeCommitment(value: Commitment): String =
+        listOf(
+            value.madeAt.toString(),
+            value.schedule?.let(::encodeSchedule).orEmpty(),
+            value.spoken,
+        ).joinToString(FIELD)
+
+    private fun migrateLegacyCommitmentIfNeeded() {
+        if (prefs.contains(KEY_COMMITMENT)) {
+            val legacy = parseCommitment(prefs.getString(KEY_COMMITMENT, null))
+            val targetTrackId = runCatching { activeTrack().id }.getOrNull()
+            prefs.edit {
+                remove(KEY_COMMITMENT)
+                if (legacy != null && targetTrackId != null) {
+                    putString(commitmentKey(targetTrackId), serializeCommitment(legacy))
+                }
+            }
+        }
+    }
+
+    /**
+     * The promise currently held for [trackId], if any. B8: per-track commitments.
+     */
+    fun commitmentFor(trackId: String): Commitment? {
+        migrateLegacyCommitmentIfNeeded()
+        val raw = prefs.getString(commitmentKey(trackId), null)
+        return parseCommitment(raw)
+    }
+
+    fun setCommitmentFor(trackId: String, value: Commitment?) {
+        migrateLegacyCommitmentIfNeeded()
+        prefs.edit {
+            if (value == null) {
+                remove(commitmentKey(trackId))
+            } else {
+                putString(commitmentKey(trackId), serializeCommitment(value))
+            }
+        }
+    }
+
+    /**
+     * Active track's commitment for backwards compatibility.
+     */
+    var commitment: Commitment?
+        get() = runCatching { activeTrack().id }.getOrNull()?.let { commitmentFor(it) }
+        set(value) {
+            runCatching { activeTrack().id }.getOrNull()?.let { setCommitmentFor(it, value) }
         }
 
     /**
@@ -296,7 +327,7 @@ class WirdStore(context: Context) {
      * reminder, which is what it used to be. See [Commitment.schedule].
      */
     fun scheduleFor(track: ReadingTrack, today: LocalDate): NudgeSchedule =
-        effectiveSchedule(track, commitment, nudgeSchedule, today)
+        effectiveSchedule(track, commitmentFor(track.id), nudgeSchedule, today)
 
     /**
      * When the nudge last actually fired, and what it was last armed for.
@@ -701,7 +732,18 @@ class WirdStore(context: Context) {
         saveReadingTracks(current + track.copy(name = uniqueName))
     }
 
-    fun updateTrack(updated: ReadingTrack) {
+    /**
+     * R2: Safely update a track by reading its latest persisted state and applying changes.
+     */
+    fun editTrack(id: String, change: (ReadingTrack) -> ReadingTrack) {
+        val tracks = readTracks()
+        val target = tracks.firstOrNull { it.id == id } ?: return
+        val updated = change(target)
+        val newTracks = tracks.map { if (it.id == id) updated else it }
+        saveReadingTracks(deduplicateTrackNames(newTracks))
+    }
+
+    private fun updateTrack(updated: ReadingTrack) {
         val tracks = readTracks().map { if (it.id == updated.id) updated else it }
         saveReadingTracks(deduplicateTrackNames(tracks))
     }
@@ -714,7 +756,7 @@ class WirdStore(context: Context) {
             // Only reachable with no tracks at all: save one rather than lose the change.
             saveReadingTracks(listOf(change(active)))
         } else {
-            updateTrack(change(saved))
+            editTrack(active.id, change)
         }
     }
 
@@ -729,10 +771,7 @@ class WirdStore(context: Context) {
     }
 
     fun setTrackFrozen(trackId: String, frozen: Boolean) {
-        val tracks = readTracks().map {
-            if (it.id == trackId) it.copy(isFrozen = frozen) else it
-        }
-        saveReadingTracks(tracks)
+        editTrack(trackId) { it.copy(isFrozen = frozen) }
     }
 
     /**
@@ -744,34 +783,35 @@ class WirdStore(context: Context) {
      * only ever applied to the first page — and on *this* track, not whichever is active now.
      */
     fun advanceTrack(trackId: String, nextStartUnit: Int, nextVerse: Pair<Int, Int>? = null) {
-        val track = readTracks().firstOrNull { it.id == trackId } ?: return
-        // A verse portion knows exactly which verse is next, so it keeps it; a page portion
-        // starts tomorrow at the top of its half-page.
-        updateTrack(
-            track.copy(
+        editTrack(trackId) {
+            it.copy(
                 positionUnit = nextStartUnit,
                 startVerseSurah = nextVerse?.first,
                 startVerseAyah = nextVerse?.second,
             )
-        )
+        }
     }
 
     /** Put a verse track back to [verse] after its day was undone. */
     fun rewindTrackToVerse(trackId: String, verse: Pair<Int, Int>) {
-        val track = readTracks().firstOrNull { it.id == trackId } ?: return
-        updateTrack(
-            track.copy(
+        editTrack(trackId) {
+            it.copy(
                 positionUnit = com.mosman.wird.domain.VerseIndex.unitOf(verse),
                 startVerseSurah = verse.first,
                 startVerseAyah = verse.second,
             )
-        )
+        }
     }
 
-    /** Put [trackId] back to [startUnit] after its day was undone. The log row is removed separately. */
-    fun rewindTrack(trackId: String, startUnit: Int) {
-        val track = readTracks().firstOrNull { it.id == trackId } ?: return
-        updateTrack(track.copy(positionUnit = startUnit))
+    /** Put [trackId] back to [startUnit] and optional [startVerse] after its day was undone. The log row is removed separately. */
+    fun rewindTrack(trackId: String, startUnit: Int, startVerse: Pair<Int, Int>? = null) {
+        editTrack(trackId) {
+            it.copy(
+                positionUnit = startUnit,
+                startVerseSurah = startVerse?.first,
+                startVerseAyah = startVerse?.second,
+            )
+        }
     }
 
     /**
@@ -836,6 +876,7 @@ class WirdStore(context: Context) {
         const val KEY_SEEN_CHROME = "seen_chrome"
         const val KEY_NAME = "reader_name"
         const val KEY_COMMITMENT = "commitment"
+        fun commitmentKey(trackId: String): String = "commitment_$trackId"
         const val KEY_MODE = "reading_mode"
         const val KEY_FIRED = "nudge_fired_at"
         const val KEY_ARMED_FOR = "nudge_armed_for"

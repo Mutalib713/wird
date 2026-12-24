@@ -27,7 +27,10 @@ class DayLogStore(filesDir: File) {
     private val audioDir = File(filesDir, "recitations").apply { mkdirs() }
 
     /** One entry per day session, newest last. */
-    fun all(): List<DayLog> = read().map { it.log }
+    fun all(): List<DayLog> {
+        read()
+        return cachedDayLogs ?: emptyList()
+    }
 
     // **Every lookup below is per track, and strict.** Until 2026-10-03 each one fell back to
     // "any row for that date" when the track had none, so a track you had not read showed
@@ -57,6 +60,13 @@ class DayLogStore(filesDir: File) {
             val first = r.firstVerse?.split(':')?.mapNotNull { it.toIntOrNull() }
             val count = r.verseCount
             if (first != null && first.size == 2 && count != null && count > 0) (first[0] to first[1]) to count else null
+        }
+
+    /** The first verse of the finished portion, if recorded in the log row. */
+    fun firstVerseFor(date: LocalDate, trackId: String): Pair<Int, Int>? =
+        rowFor(read(), date, trackId)?.firstVerse?.let { raw ->
+            val parts = raw.split(':').mapNotNull { it.toIntOrNull() }
+            if (parts.size == 2) parts[0] to parts[1] else null
         }
 
     /** What a finished day actually covered, as (start unit, units). */
@@ -168,11 +178,30 @@ class DayLogStore(filesDir: File) {
         val transcription: String? = null,
     )
 
+    private var cachedRows: List<Row>? = null
+    private var cachedDayLogs: List<DayLog>? = null
+    private var cachedLastModified: Long = -1L
+    private var cachedLength: Long = -1L
+
+    @Synchronized
     private fun read(): List<Row> {
-        if (!file.exists()) return emptyList()
+        if (!file.exists()) {
+            cachedRows = emptyList()
+            cachedDayLogs = emptyList()
+            cachedLastModified = -1L
+            cachedLength = -1L
+            return emptyList()
+        }
+        val lastMod = file.lastModified()
+        val len = file.length()
+        val current = cachedRows
+        if (current != null && lastMod == cachedLastModified && len == cachedLength) {
+            return current
+        }
+
         return runCatching {
             val arr = JSONArray(file.readText())
-            buildList {
+            val rows = buildList {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
                     add(
@@ -193,18 +222,35 @@ class DayLogStore(filesDir: File) {
                     )
                 }
             }
+            cachedRows = rows
+            cachedDayLogs = rows.map { it.log }
+            cachedLastModified = file.lastModified()
+            cachedLength = file.length()
+            rows
         }.getOrElse {
             // A corrupt log must not take the app down, and must not silently look like
-            // "you have never read". Keep the file for task 19 to export and say so.
-            Log.w(TAG, "days.json unreadable, keeping it aside", it)
-            file.renameTo(File(file.parentFile, "days.corrupt.json"))
+            // "you have never read". Keep the file under a timestamped name so nothing is overwritten.
+            runCatching { Log.w(TAG, "days.json unreadable, keeping it aside", it) }
+            SafeFile.quarantineCorrupt(file, "days")
+            cachedRows = emptyList()
+            cachedDayLogs = emptyList()
+            cachedLastModified = -1L
+            cachedLength = -1L
             emptyList()
         }
     }
 
+    fun corruptFiles(): List<File> =
+        (file.parentFile?.listFiles { _, name -> name.startsWith("days.corrupt") && name.endsWith(".json") }?.toList() ?: emptyList())
+            .sortedByDescending { it.name }
+
+    fun hasCorruptFiles(): Boolean = corruptFiles().isNotEmpty()
+
+    @Synchronized
     private fun write(rows: List<Row>) {
+        val sorted = rows.sortedBy { it.log.date }
         val arr = JSONArray()
-        rows.sortedBy { it.log.date }.forEach { r ->
+        sorted.forEach { r ->
             arr.put(
                 JSONObject()
                     .put("date", r.log.date.toString())
@@ -221,7 +267,11 @@ class DayLogStore(filesDir: File) {
                     }
             )
         }
-        file.writeText(arr.toString(2))
+        SafeFile.writeText(file, arr.toString(2))
+        cachedRows = sorted
+        cachedDayLogs = sorted.map { it.log }
+        cachedLastModified = file.lastModified()
+        cachedLength = file.length()
     }
 
     private companion object { const val TAG = "WirdDays" }

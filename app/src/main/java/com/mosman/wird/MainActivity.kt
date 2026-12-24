@@ -45,6 +45,7 @@ import com.mosman.wird.domain.verseAssignment
 import com.mosman.wird.data.encodeSchedule
 import com.mosman.wird.domain.LifeSpace
 import com.mosman.wird.domain.ReadingTrack
+import com.mosman.wird.domain.VerseIndex
 import com.mosman.wird.domain.TrackType
 import com.mosman.wird.domain.TrackScheduleMode
 import com.mosman.wird.nudge.Armed
@@ -56,6 +57,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import com.mosman.wird.data.ThemeMode
 import com.mosman.wird.data.ArabicText
@@ -93,7 +95,12 @@ import com.mosman.wird.ui.SettingsDialog
 import com.mosman.wird.ui.SettingsSubScreen
 import com.mosman.wird.ui.SurahsTab
 import com.mosman.wird.ui.WirdTab
-import com.mosman.wird.ui.FloatingIslandDock
+import com.mosman.wird.ui.WirdBottomBar
+import com.mosman.wird.ui.QuranTab
+import com.mosman.wird.ui.QuranSubView
+import com.mosman.wird.ui.CompanionTab
+import com.mosman.wird.ui.YourWirdTab
+import com.mosman.wird.ui.WirdSegment
 import com.mosman.wird.ui.ToolkitSpotlightOverlay
 import com.mosman.wird.ui.SetupScreen
 import com.mosman.wird.ui.TodayScreen
@@ -113,6 +120,7 @@ private enum class Screen { SETUP, TODAY, SETTINGS, BOOKMARKS }
 private enum class PageSource { HOME, SURAHS, BOOKMARKS }
 
 class MainActivity : ComponentActivity() {
+    private var overrideTrackId: String? = null
     private var onNewTrackSelected: ((String) -> Unit)? = null
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -120,8 +128,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         val nudgeTrackId = intent.getStringExtra(com.mosman.wird.nudge.Nudge.EXTRA_TRACK_ID)
         if (nudgeTrackId != null) {
-            val store = WirdStore(this)
-            store.setActiveTrack(nudgeTrackId)
+            overrideTrackId = nudgeTrackId
             onNewTrackSelected?.invoke(nudgeTrackId)
         }
     }
@@ -135,7 +142,7 @@ class MainActivity : ComponentActivity() {
 
         val initialNudgeTrackId = intent?.getStringExtra(com.mosman.wird.nudge.Nudge.EXTRA_TRACK_ID)
         if (initialNudgeTrackId != null) {
-            store.setActiveTrack(initialNudgeTrackId)
+            overrideTrackId = initialNudgeTrackId
         }
 
         setContent {
@@ -157,15 +164,36 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            var overrideActiveTrackId by remember { mutableStateOf(overrideTrackId) }
             var schedule by remember { mutableStateOf(store.nudgeSchedule) }
             var audioQuality by remember { mutableStateOf(store.audioQuality) }
             var readerName by remember { mutableStateOf(store.readerName) }
-            val today = LocalDate.now()
-            var allTracks by remember { mutableStateOf(store.getReadingTracks()) }
+            var today by remember { mutableStateOf(LocalDate.now()) }
+            var allTracks by remember { mutableStateOf(store.getReadingTracks(today)) }
             var lifeSpaces by remember { mutableStateOf(store.getLifeSpaces()) }
             var activeSpace by remember { mutableStateOf(store.activeSpace()) }
-            var activeTrack by remember { mutableStateOf(store.activeTrack(today)) }
+            var activeTrack by remember {
+                mutableStateOf(overrideTrackId?.let { id -> store.getReadingTracks(today).firstOrNull { it.id == id } } ?: store.activeTrack(today))
+            }
             var trackScheduleMode by remember { mutableStateOf(store.trackScheduleMode) }
+            var commitment by remember(activeTrack.id) { mutableStateOf(store.commitmentFor(activeTrack.id)) }
+
+            DisposableEffect(Unit) {
+                onNewTrackSelected = { id ->
+                    overrideActiveTrackId = id
+                    val currentTracks = store.getReadingTracks(today)
+                    allTracks = currentTracks
+                    activeTrack = currentTracks.firstOrNull { it.id == id } ?: store.activeTrack(today)
+                }
+                onDispose {
+                    onNewTrackSelected = null
+                }
+            }
+
+            val widgetScope = rememberCoroutineScope()
+            fun nudgeWidget() {
+                widgetScope.launch { refreshWidget(this@MainActivity) }
+            }
 
             // ---- one copy of everything, on the active track (2026-10-03) ----------------
             //
@@ -183,10 +211,10 @@ class MainActivity : ComponentActivity() {
             val readingMode = if (activeTrack.type == TrackType.TILAWAH) ReadingMode.READING else ReadingMode.MEMORISING
 
             /**
-             * Bumped after every write to the day log. Anything read from the log is keyed on
-             * it, so a change shows everywhere at once instead of wherever someone remembered
-             * to refresh it — the "recent days" list on Home never refreshed at all.
-             */
+              * Bumped after every write to the day log. Anything read from the log is keyed on
+              * it, so a change shows everywhere at once instead of wherever someone remembered
+              * to refresh it — the "recent days" list on Home never refreshed at all.
+              */
             var logVersion by remember { mutableIntStateOf(0) }
             val logs = remember(logVersion) { days.all() }
 
@@ -195,9 +223,49 @@ class MainActivity : ComponentActivity() {
                 allTracks = store.getReadingTracks(today)
                 lifeSpaces = store.getLifeSpaces()
                 activeSpace = store.activeSpace()
-                activeTrack = store.activeTrack(today)
+                activeTrack = overrideActiveTrackId?.let { id -> allTracks.firstOrNull { it.id == id } } ?: store.activeTrack(today)
                 trackScheduleMode = store.trackScheduleMode
+                commitment = store.commitmentFor(activeTrack.id)
                 logVersion++
+            }
+
+            // B1: Update today on resume so overnight backgrounding never writes on yesterday's date
+            val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+            androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+                val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                    if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                        val now = LocalDate.now()
+                        if (now != today) {
+                            today = now
+                        }
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                }
+            }
+
+            // B1: Sleep until the next midnight, then advance today
+            LaunchedEffect(Unit) {
+                while (true) {
+                    val now = java.time.LocalDateTime.now()
+                    val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay()
+                    val delayMillis = java.time.Duration.between(now, nextMidnight).toMillis() + 50L
+                    kotlinx.coroutines.delay(delayMillis.coerceAtLeast(1000L))
+                    val newToday = LocalDate.now()
+                    if (newToday != today) {
+                        today = newToday
+                    }
+                }
+            }
+
+            // B1: When today changes, refresh tracks and nudge widget
+            LaunchedEffect(today) {
+                overrideActiveTrackId = null
+                overrideTrackId = null
+                refresh()
+                nudgeWidget()
             }
             var settingsInitialDialog by remember { mutableStateOf<SettingsDialog?>(null) }
             var settingsInitialSubScreen by remember { mutableStateOf(SettingsSubScreen.MAIN) }
@@ -226,7 +294,6 @@ class MainActivity : ComponentActivity() {
             /** What is on the phone, for the "Your data" row. Refreshed after either action. */
             var onDevice by remember { mutableStateOf<DataOnDevice?>(null) }
             var exportNote by remember { mutableStateOf<String?>(null) }
-            var commitment by remember { mutableStateOf(store.commitment) }
             var away by remember { mutableStateOf(store.away) }
             var pageNight by remember { mutableStateOf(store.pageNight) }
             val translations = remember { Translations(this@MainActivity) }
@@ -298,6 +365,8 @@ class MainActivity : ComponentActivity() {
             var menuOpen by remember { mutableStateOf(false) }
             var armed by remember { mutableStateOf<Armed?>(null) }
             var tab by remember { mutableStateOf(WirdTab.HOME) }
+            var quranSubView by remember { mutableStateOf(QuranSubView.MAIN) }
+            var wirdSegment by remember { mutableStateOf(WirdSegment.TRACKS) }
             /** Set when a surah is picked from the Sūrahs tab; consumed by TodayScreen. */
             var openPage by remember { mutableStateOf<Int?>(null) }
             /** Home is a dashboard (PROFILE 5g); the page is one tap behind it. */
@@ -379,14 +448,6 @@ class MainActivity : ComponentActivity() {
             // light mushaf. See WirdStore.pageNight.
             val pageDark = pageNight
 
-            // The widget shows today's portion and whether it is done, so it has to be told
-            // whenever either moves. Fire-and-forget: nothing in the app waits on it, and it
-            // is a no-op when no widget is on a home screen.
-            val widgetScope = rememberCoroutineScope()
-            fun nudgeWidget() {
-                widgetScope.launch { refreshWidget(this@MainActivity) }
-            }
-
             // **The app had no back handling at all until 2026-08-18.** Pressing back on the
             // page, in the chat or in Settings quit Wird outright. That was survivable while
             // a bottom tab bar was always on screen; § 5t moved the bar to the top and hides
@@ -407,7 +468,7 @@ class MainActivity : ComponentActivity() {
             BackHandler(enabled = !onChat && screen == Screen.TODAY && onPage) {
                 onPage = false
                 when (pageSource) {
-                    PageSource.SURAHS -> tab = WirdTab.SURAHS
+                    PageSource.SURAHS -> tab = WirdTab.QURAN
                     PageSource.BOOKMARKS -> screen = Screen.BOOKMARKS
                     PageSource.HOME -> { /* stay on HOME tab, which is the default */ }
                 }
@@ -597,12 +658,13 @@ class MainActivity : ComponentActivity() {
                         // the daily reminder, so it expires with the day. PLAN task 22.
                         is CompanionAction.CommitTo -> {
                             if (!isPortionDone) {
-                                commitment = Commitment(
+                                val newCommitment = Commitment(
                                     spoken = action.spoken,
                                     madeAt = LocalDateTime.now(),
                                     schedule = action.schedule,
                                 )
-                                store.commitment = commitment
+                                commitment = newCommitment
+                                store.setCommitmentFor(activeTrack.id, newCommitment)
                                 reArm()
                             }
                         }
@@ -618,6 +680,7 @@ class MainActivity : ComponentActivity() {
                         is CompanionAction.OpenSurah -> {
                             openPage = action.surah.firstPage
                             onPage = true
+                            isWirdSession = false
                             pageSource = PageSource.HOME
                             onChat = false
                         }
@@ -634,18 +697,20 @@ class MainActivity : ComponentActivity() {
                         // ⚠ Both went to a global plan until 2026-10-03, which the portion never
                         // read: the companion said yes and nothing changed. They go to the track.
                         is CompanionAction.ChangePlan -> {
-                            store.updateTrack(activeTrack.copy(dailyUnits = action.units))
+                            store.editTrack(activeTrack.id) { it.copy(dailyUnits = action.units) }
                             refresh()
                             nudgeWidget()
                         }
                         is CompanionAction.ChangeDayPlan -> {
-                            val byDay = activeTrack.weekdayUnits.toMutableMap()
-                            if (action.units == null) {
-                                byDay.remove(action.day)
-                            } else {
-                                byDay[action.day] = action.units
+                            store.editTrack(activeTrack.id) { current ->
+                                val byDay = current.weekdayUnits.toMutableMap()
+                                if (action.units == null) {
+                                    byDay.remove(action.day)
+                                } else {
+                                    byDay[action.day] = action.units
+                                }
+                                current.copy(weekdayUnits = byDay)
                             }
-                            store.updateTrack(activeTrack.copy(weekdayUnits = byDay))
                             refresh()
                             nudgeWidget()
                         }
@@ -658,23 +723,23 @@ class MainActivity : ComponentActivity() {
                             // A track with its own reminder changes that one; otherwise the
                             // default, which every track without its own follows.
                             if (activeTrack.reminderScheduleRaw != null) {
-                                store.updateTrack(
-                                    activeTrack.copy(reminderScheduleRaw = encodeSchedule(action.schedule))
-                                )
+                                store.editTrack(activeTrack.id) {
+                                    it.copy(reminderScheduleRaw = encodeSchedule(action.schedule))
+                                }
                                 refresh()
                             } else {
                                 store.nudgeSchedule = action.schedule
                                 schedule = action.schedule
                             }
                             commitment = null
-                            store.commitment = null
+                            store.setCommitmentFor(activeTrack.id, null)
                             reArm()
                         }
                         is CompanionAction.PauseUntil -> {
                             away = action.away
                             store.away = action.away
                             commitment = null
-                            store.commitment = null
+                            store.setCommitmentFor(activeTrack.id, null)
                             reArm()
                         }
                         is CompanionAction.Resume -> {
@@ -754,17 +819,19 @@ class MainActivity : ComponentActivity() {
                         onDone = { page, unitsPerDay, verse, name, mode, way, trackType, intention, customVerses ->
                             // Everything setup asked goes onto the track, in one write.
                             val currentTrack = store.activeTrack()
-                            store.updateTrack(currentTrack.copy(
-                                positionUnit = (page.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE,
-                                direction = way,
-                                dailyUnits = unitsPerDay,
-                                weekdayUnits = emptyMap(),
-                                startVerseSurah = verse?.first,
-                                startVerseAyah = verse?.second,
-                                type = trackType,
-                                intention = intention,
-                                customTargetVerses = customVerses,
-                            ))
+                            store.editTrack(currentTrack.id) { current ->
+                                current.copy(
+                                    positionUnit = (page.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE,
+                                    direction = way,
+                                    dailyUnits = unitsPerDay,
+                                    weekdayUnits = emptyMap(),
+                                    startVerseSurah = verse?.first,
+                                    startVerseAyah = verse?.second,
+                                    type = trackType,
+                                    intention = intention,
+                                    customTargetVerses = customVerses,
+                                )
+                            }
                             store.readerName = name
                             readerName = store.readerName
                             store.readingMode = mode
@@ -813,6 +880,11 @@ class MainActivity : ComponentActivity() {
                                 settingsInitialDialog = dialog
                                 screen = Screen.SETTINGS
                             },
+                            onSearch = {
+                                onPage = false
+                                tab = WirdTab.QURAN
+                                quranSubView = QuranSubView.SEARCH
+                            },
                             // One file per day and track: two tracks recited on one day used to
                             // share a file, and the second overwrote the first.
                             audioFile = { days.audioFileFor(today, activeTrack.id) },
@@ -822,7 +894,7 @@ class MainActivity : ComponentActivity() {
                             onBack = {
                                 onPage = false
                                 when (pageSource) {
-                                    PageSource.SURAHS -> tab = WirdTab.SURAHS
+                                    PageSource.SURAHS -> tab = WirdTab.QURAN
                                     PageSource.BOOKMARKS -> screen = Screen.BOOKMARKS
                                     PageSource.HOME -> { /* stay on HOME tab */ }
                                 }
@@ -843,6 +915,7 @@ class MainActivity : ComponentActivity() {
                                 // Pinned now: finishing may make another track the active one.
                                 val doneTrack = activeTrack
                                 val doneAssignment = assignment
+                                val firstVerseToSave = doneAssignment.verses?.first() ?: startVerse
                                 days.markDone(
                                     date = today,
                                     method = method,
@@ -851,7 +924,7 @@ class MainActivity : ComponentActivity() {
                                     units = doneAssignment.units,
                                     trackId = doneTrack.id,
                                     trackName = doneTrack.name,
-                                    firstVerse = doneAssignment.verses?.first(),
+                                    firstVerse = firstVerseToSave,
                                     verseCount = doneAssignment.verses?.size,
                                 )
                                 nudgeWidget()
@@ -890,16 +963,15 @@ class MainActivity : ComponentActivity() {
                                 refresh()
                             },
                             onUndo = {
-                                // **Only this track's day.** This used to clear every track's row
-                                // for today, then wind this track's streak back by hand and leave
-                                // its total one too high. Now: remove the row, put the position
-                                // back, and the streak and total follow from the log.
+                                // **Only this track's day.** Read the start verse from the day row
+                                // before clearing it so an undone page portion does not forget its start ayah (B5).
+                                val savedFirstVerse = days.firstVerseFor(today, activeTrack.id)
                                 days.clear(today, activeTrack.id)
-                                val firstVerse = assignment.verses?.first()
-                                if (firstVerse != null) {
-                                    store.rewindTrackToVerse(activeTrack.id, firstVerse)
+                                val restoreVerse = assignment.verses?.first() ?: savedFirstVerse
+                                if (assignment.verses != null && restoreVerse != null) {
+                                    store.rewindTrackToVerse(activeTrack.id, restoreVerse)
                                 } else {
-                                    store.rewindTrack(activeTrack.id, assignment.startUnit)
+                                    store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
                                 }
                                 refresh()
                                 nudgeWidget()
@@ -907,7 +979,7 @@ class MainActivity : ComponentActivity() {
                             isWirdSession = isWirdSession,
                             onBrowseSurahs = if (isWirdSession) ({
                                 onPage = false
-                                tab = WirdTab.SURAHS
+                                tab = WirdTab.QURAN
                             }) else null,
                         )
                     } else {
@@ -965,6 +1037,7 @@ class MainActivity : ComponentActivity() {
                                 onMarkRead = {
                                     val doneTrack = activeTrack
                                     val doneAssignment = assignment
+                                    val firstVerseToSave = doneAssignment.verses?.first() ?: startVerse
                                     days.markDone(
                                         date = today,
                                         method = Method.TAPPED,
@@ -973,12 +1046,33 @@ class MainActivity : ComponentActivity() {
                                         units = doneAssignment.units,
                                         trackId = doneTrack.id,
                                         trackName = doneTrack.name,
-                                        firstVerse = doneAssignment.verses?.first(),
+                                        firstVerse = firstVerseToSave,
                                         verseCount = doneAssignment.verses?.size,
                                     )
                                     store.advanceTrack(doneTrack.id, doneAssignment.nextStartUnit, doneAssignment.nextVerse)
                                     refresh()
                                     nudgeWidget()
+                                },
+                                onUndoMarkRead = {
+                                    val savedFirstVerse = days.firstVerseFor(today, activeTrack.id)
+                                    days.clear(today, activeTrack.id)
+                                    val restoreVerse = assignment.verses?.first() ?: savedFirstVerse
+                                    if (assignment.verses != null && restoreVerse != null) {
+                                        store.rewindTrackToVerse(activeTrack.id, restoreVerse)
+                                    } else {
+                                        store.rewindTrack(activeTrack.id, assignment.startUnit, restoreVerse)
+                                    }
+                                    refresh()
+                                    nudgeWidget()
+                                },
+                                onNavigateTab = { t -> tab = t },
+                                onOpenSurahs = {
+                                    quranSubView = QuranSubView.SURAHS
+                                    tab = WirdTab.QURAN
+                                },
+                                onOpenProgress = {
+                                    wirdSegment = WirdSegment.PROGRESS
+                                    tab = WirdTab.WIRD
                                 },
                                 turns = turns,
                                 onSaid = { said(it) },
@@ -989,6 +1083,8 @@ class MainActivity : ComponentActivity() {
                                 allTracks = allTracks,
                                 scheduleMode = trackScheduleMode,
                                 onSelectTrack = { track ->
+                                    overrideActiveTrackId = null
+                                    overrideTrackId = null
                                     store.setActiveTrack(track.id)
                                     refresh()
                                 },
@@ -1002,6 +1098,8 @@ class MainActivity : ComponentActivity() {
                                     } else {
                                         TrackScheduleMode.AUTOMATIC
                                     }
+                                    overrideActiveTrackId = null
+                                    overrideTrackId = null
                                     store.trackScheduleMode = newMode
                                     refresh()
                                 },
@@ -1015,50 +1113,116 @@ class MainActivity : ComponentActivity() {
                                     showToolkitTour = false
                                 },
                                 scrollState = homeScrollState,
+                                today = today,
                             )
 
-                            WirdTab.SURAHS -> SurahsTab(
-                                bookmarks = saved,
-                                onOpenBookmarks = { screen = Screen.BOOKMARKS },
+                            WirdTab.QURAN -> QuranTab(
+                                lastReadPage = store.recentPages.firstOrNull() ?: assignment.startPage,
+                                initialSubView = quranSubView,
+                                onSubViewChange = { quranSubView = it },
                                 onOpenPage = { p ->
                                     openPage = p
                                     onPage = true
                                     isWirdSession = false
                                     pageSource = PageSource.SURAHS
                                 },
-                                onOpenBookmark = { b ->
-                                    openPage = com.mosman.wird.domain.SurahIndex
-                                        .byNumber(b.verseKey.substringBefore(':').toIntOrNull() ?: 0)
-                                        ?.firstPage
-                                    onPage = true
-                                    isWirdSession = false
-                                    pageSource = PageSource.SURAHS
+                                onOpenBookmarks = { screen = Screen.BOOKMARKS },
+                                onOpenDownloads = {
+                                    settingsInitialSubScreen = SettingsSubScreen.AUDIO_DOWNLOADS
+                                    settingsInitialDialog = SettingsDialog.DOWNLOAD_AMOUNT
+                                    screen = Screen.SETTINGS
                                 },
-                                onPick = { surah ->
-                                    openPage = surah.firstPage
-                                    onPage = true
-                                    isWirdSession = false
-                                    pageSource = PageSource.SURAHS
+                                onOpenSearch = {
+                                    // Search handled in Quran tab
                                 },
-                                onBack = { tab = WirdTab.HOME },
                             )
 
-                            WirdTab.HISTORY -> RecitationsScreen(
-                                logs = logs,
-                                allTracks = allTracks,
-                                audioFor = { d, tid -> tid?.let { days.audioFor(d, it) } },
-                                coveredFor = { d, tid -> tid?.let { days.coveredOn(d, it) } },
-                                transcriptionFor = { d, tid -> tid?.let { days.transcriptionFor(d, it) } },
-                                onPlay = { f -> playback.play(f) },
-                                onStop = { playback.stopPlaying() },
-                                onBack = { tab = WirdTab.HOME },
+                            WirdTab.COMPANION -> CompanionTab(
+                                turns = turns,
+                                commitment = commitment,
+                                checkingBackAt = commitment?.spoken,
+                                trackName = activeTrack.name,
+                                surahName = assignment.surahs.firstOrNull()?.name,
+                                pageNumber = assignment.startPage,
+                                doneMethod = trackDoneMethod,
+                                streak = progress?.currentStreak ?: 0,
+                                onSend = { said(it) },
+                                onOpenPortion = {
+                                    onPage = true
+                                    isWirdSession = true
+                                    pageSource = PageSource.HOME
+                                },
+                                onOpenChat = { onChat = true },
+                                onStartNewChat = { prompt ->
+                                    chat.clear()
+                                    val surah = assignment.surahs.firstOrNull()?.name ?: "your daily portion"
+                                    val page = assignment.pages.firstOrNull() ?: Mushaf.pageOf(position)
+                                    val greeting = "Assalamu Alaikum! Fresh reflection started for '${activeTrack.name}' (Page $page, $surah). How did your recitation go today, and what would you like to reflect on?"
+                                    turns = chat.say(Speaker.WIRD, greeting)
+                                    if (prompt.isNotBlank()) {
+                                        said(prompt)
+                                    }
+                                    onChat = true
+                                },
+                                onClearChat = {
+                                    chat.clear()
+                                    turns = emptyList()
+                                },
                             )
+
+                            WirdTab.WIRD -> {
+                                var showRecordings by remember { mutableStateOf(false) }
+                                if (showRecordings) {
+                                    RecitationsScreen(
+                                        logs = logs,
+                                        allTracks = allTracks,
+                                        activeTrack = activeTrack,
+                                        today = today,
+                                        audioFor = { d, tid -> tid?.let { days.audioFor(d, it) } },
+                                        coveredFor = { d, tid -> tid?.let { days.coveredOn(d, it) } },
+                                        transcriptionFor = { d, tid -> tid?.let { days.transcriptionFor(d, it) } },
+                                        hasCorruptLogs = remember(logVersion) { days.hasCorruptFiles() },
+                                        onPlay = { f -> playback.play(f) },
+                                        onStop = { playback.stopPlaying() },
+                                        onBack = { showRecordings = false },
+                                    )
+                                } else {
+                                    YourWirdTab(
+                                        activeTrack = activeTrack,
+                                        allTracks = allTracks,
+                                        progress = progress,
+                                        logs = logs,
+                                        initialSegment = wirdSegment,
+                                        onSelectTrack = { track ->
+                                            overrideActiveTrackId = null
+                                            overrideTrackId = null
+                                            store.setActiveTrack(track.id)
+                                            refresh()
+                                        },
+                                        onCreateTrack = {
+                                            settingsInitialDialog = SettingsDialog.EDIT_TRACK
+                                            screen = Screen.SETTINGS
+                                        },
+                                        onOpenRecordings = { showRecordings = true },
+                                        today = today,
+                                        audioFor = { d, tid -> tid?.let { days.audioFor(d, it) } },
+                                    )
+                                }
+                            }
                         }
 
-                        // Option C Floating Island Capsule Dock at bottom
-                        FloatingIslandDock(
+                        // New Look bottom navigation bar
+                        WirdBottomBar(
                             current = tab,
-                            onPick = { tab = it },
+                            onPick = { picked ->
+                                if (picked == WirdTab.QURAN && tab != WirdTab.QURAN) {
+                                    quranSubView = QuranSubView.MAIN
+                                }
+                                if (picked == WirdTab.WIRD && tab != WirdTab.WIRD) {
+                                    wirdSegment = WirdSegment.TRACKS
+                                }
+                                tab = picked
+                            },
                             modifier = Modifier.align(Alignment.BottomCenter),
                         )
 
@@ -1130,8 +1294,8 @@ class MainActivity : ComponentActivity() {
                         audioQuality = audioQuality,
                         readingMode = readingMode,
                         direction = direction,
-                        onDirection = {
-                            store.updateTrack(activeTrack.copy(direction = it))
+                        onDirection = { newDirection ->
+                            store.editTrack(activeTrack.id) { it.copy(direction = newDirection) }
                             refresh()
                         },
                         onDevice = onDevice,
@@ -1183,14 +1347,14 @@ class MainActivity : ComponentActivity() {
                                 activeTrack.type == TrackType.REVISION -> TrackType.REVISION
                                 else -> TrackType.HIFZ
                             }
-                            store.updateTrack(activeTrack.copy(type = type))
+                            store.editTrack(activeTrack.id) { it.copy(type = type) }
                             refresh()
                         },
-                        onPlan = {
+                        onPlan = { newPlan ->
                             // Settings' daily target. It used to save to the global plan too.
-                            store.updateTrack(
-                                activeTrack.copy(dailyUnits = it.defaultUnits, weekdayUnits = it.weekdayUnits)
-                            )
+                            store.editTrack(activeTrack.id) {
+                                it.copy(dailyUnits = newPlan.defaultUnits, weekdayUnits = newPlan.weekdayUnits)
+                            }
                             refresh()
                         },
                         onSchedule = {
@@ -1203,13 +1367,13 @@ class MainActivity : ComponentActivity() {
                         onAudioQuality = { store.audioQuality = it; audioQuality = it },
                         onUseLocation = { askLocation.launch(Where.PERMISSION) },
                         onPositionChanged = { newVerse, newPage ->
-                            store.updateTrack(
-                                activeTrack.copy(
+                            store.editTrack(activeTrack.id) {
+                                it.copy(
                                     positionUnit = (newPage.coerceIn(1, Mushaf.PAGES) - 1) * Mushaf.UNITS_PER_PAGE,
                                     startVerseSurah = newVerse?.first,
                                     startVerseAyah = newVerse?.second,
                                 )
-                            )
+                            }
                             refresh()
                         },
                         onLifeSpacesChanged = { refresh() },
@@ -1240,15 +1404,17 @@ class MainActivity : ComponentActivity() {
                             store.recordRecentPage(p)
                             openPage = p
                             onPage = true
+                            isWirdSession = false
                             pageSource = PageSource.BOOKMARKS
                             screen = Screen.TODAY
                         },
                         onOpenBookmark = { b ->
-                            val surahNum = b.verseKey.substringBefore(':').toIntOrNull() ?: 1
-                            val targetPage = SurahIndex.byNumber(surahNum)?.firstPage ?: 1
+                            val parts = b.verseKey.split(':').mapNotNull { it.toIntOrNull() }
+                            val targetPage = if (parts.size == 2) VerseIndex.pageOf(parts[0] to parts[1]) else 1
                             store.recordRecentPage(targetPage)
                             openPage = targetPage
                             onPage = true
+                            isWirdSession = false
                             pageSource = PageSource.BOOKMARKS
                             screen = Screen.TODAY
                         },

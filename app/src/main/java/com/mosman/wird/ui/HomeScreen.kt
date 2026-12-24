@@ -52,8 +52,17 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import com.mosman.wird.R
 import com.mosman.wird.data.ReadingMode
 import com.mosman.wird.domain.Assignment
@@ -66,6 +75,8 @@ import com.mosman.wird.domain.ReadingDirection
 import com.mosman.wird.domain.ReadingTrack
 import com.mosman.wird.domain.TrackScheduleMode
 import com.mosman.wird.domain.TrackType
+import com.mosman.wird.domain.plan
+import com.mosman.wird.domain.unitsLabel
 import com.mosman.wird.domain.Progress
 import com.mosman.wird.domain.Turn
 import com.mosman.wird.domain.surahs
@@ -123,6 +134,10 @@ fun HomeScreen(
     readerName: String? = null,
     pageFor: (LocalDate) -> Int? = { null },
     onMarkRead: () -> Unit = {},
+    onUndoMarkRead: (() -> Unit)? = null,
+    onNavigateTab: (WirdTab) -> Unit = {},
+    onOpenSurahs: () -> Unit = {},
+    onOpenProgress: () -> Unit = { onNavigateTab(WirdTab.WIRD) },
     mode: ReadingMode = ReadingMode.READING,
     onOpenInQuran: (() -> Unit)? = null,
     onOpenBookmarks: () -> Unit = {},
@@ -140,160 +155,903 @@ fun HomeScreen(
     showToolkitTour: Boolean = false,
     onDismissToolkitTour: () -> Unit = {},
     scrollState: androidx.compose.foundation.ScrollState = androidx.compose.foundation.rememberScrollState(),
+    today: LocalDate = LocalDate.now(),
 ) {
     val colors = LocalWirdColors.current
-    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
-    val groundColor = if (isDark) Color(0xFF08100D) else Color(0xFFF7F4EB)
+    val isDark = colors.isDark
+    val currentHour = remember { LocalTime.now().hour }
+    val photoRes = if (isDark || currentHour >= 18 || currentHour < 5) {
+        R.drawable.header_sunset
+    } else {
+        R.drawable.header_day
+    }
 
-    SetStatusBarAppearance(isLightBackground = false)
+    SetStatusBarAppearance(isLightBackground = !isDark)
 
-    var showTrackDialog by remember { mutableStateOf(false) }
+    var showSwitchTrackSheet by remember { mutableStateOf(false) }
 
     val effectiveTracks = remember(allTracks, allSpaces) {
         if (allTracks.isNotEmpty()) allTracks else allSpaces.flatMap { it.tracks }
     }
 
-    if (showTrackDialog) {
-        TrackPickerDialog(
-            currentTrack = activeTrack,
+    if (showSwitchTrackSheet) {
+        SwitchTrackSheet(
+            activeTrack = activeTrack,
             allTracks = effectiveTracks,
+            scheduleMode = scheduleMode,
             onSelectTrack = {
                 onSelectTrack(it)
-                showTrackDialog = false
+                showSwitchTrackSheet = false
             },
-            onAddNewTrack = {
-                showTrackDialog = false
+            onToggleScheduleMode = onToggleScheduleMode,
+            onCreateTrack = {
+                showSwitchTrackSheet = false
                 onOpenSettings(SettingsDialog.EDIT_TRACK)
             },
-            onManageTracks = {
-                showTrackDialog = false
-                onOpenSettings(SettingsDialog.MANAGE_TRACKS)
-            },
-            onDismiss = { showTrackDialog = false },
+            onDismiss = { showSwitchTrackSheet = false },
         )
     }
 
     val dueTracks = remember(effectiveTracks) { effectiveTracks.filter { it.isDueToday() } }
-    val dueIndex = remember(dueTracks, activeTrack) {
-        if (activeTrack != null) dueTracks.indexOfFirst { it.id == activeTrack.id } else -1
+    val completedDueTracks = remember(effectiveTracks) {
+        effectiveTracks.filter { it.isDueToday() && it.isCompletedToday() }
+    }
+    val doneTracksCount = completedDueTracks.size
+    val totalDueTracksCount = dueTracks.size.coerceAtLeast(1)
+    val donePct = ((doneTracksCount.toFloat() / totalDueTracksCount) * 100).toInt().coerceIn(0, 100)
+
+    val hijriText = remember(today) {
+        try {
+            val hijri = HijrahDate.from(today)
+            val dayName = today.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
+            val day = hijri.get(ChronoField.DAY_OF_MONTH)
+            val monthName = when (hijri.get(ChronoField.MONTH_OF_YEAR)) {
+                1 -> "Muḥarram"
+                2 -> "Ṣafar"
+                3 -> "Rabīʿ al-Awwal"
+                4 -> "Rabīʿ al-Thānī"
+                5 -> "Jumādā al-Ūlā"
+                6 -> "Jumādā al-Ākhirah"
+                7 -> "Rajab"
+                8 -> "Shaʿbān"
+                9 -> "Ramaḍān"
+                10 -> "Shawwāl"
+                11 -> "Dhū al-Qaʿdah"
+                12 -> "Dhū al-Ḥijjah"
+                else -> "Hijri"
+            }
+            val year = hijri.get(ChronoField.YEAR)
+            "$dayName · $day $monthName $year"
+        } catch (_: Exception) {
+            val formatter = DateTimeFormatter.ofPattern("EEEE · d MMMM yyyy")
+            today.format(formatter)
+        }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    val isDone = doneMethod != null || activeTrack?.isCompletedToday() == true
+
+    Box(modifier = modifier.fillMaxSize().background(colors.field)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(groundColor)
                 .verticalScroll(scrollState),
         ) {
-            // Atmospheric Dawn Mosque Header
-            AtmosphericHeader(
-                readerName = readerName,
-                positionText = if (positionLabel.isNotEmpty()) positionLabel else "Al-Fātihah 1, page 1",
-                onOpenPosition = onOpenPage,
-                onOpenBookmarks = onOpenBookmarks,
-                onMenu = onMenu,
-                menu = menu,
-                activeTrack = activeTrack,
-                totalDueTracksCount = dueTracks.size,
-                activeTrackDueIndex = dueIndex,
-                onOpenTrackPicker = { showTrackDialog = true },
-            )
+            // Photographic Mosque Header (Ghana National Mosque)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp),
+            ) {
+                Image(
+                    painter = painterResource(id = photoRes),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
 
-            // Cards body with soft rounded overlap
+                // Veil gradient: warm cream in light mode, deep slate green in dark mode
+                val veilBrush = remember(isDark) {
+                    if (isDark) {
+                        Brush.horizontalGradient(
+                            0.0f to Color(0xDC182724),
+                            0.50f to Color(0x80182724),
+                            0.82f to Color(0x14182724),
+                            1.0f to Color.Transparent,
+                        )
+                    } else {
+                        Brush.horizontalGradient(
+                            0.0f to Color(0xF2F7F0DC),
+                            0.45f to Color(0xA6F7F0DC),
+                            0.78f to Color(0x10F7F0DC),
+                            1.0f to Color.Transparent,
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(veilBrush),
+                )
+
+                // Fade to bottom field ground
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(72.dp)
+                        .align(Alignment.BottomCenter)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                1.0f to colors.field,
+                            )
+                        ),
+                )
+
+                // Greeting content — lowered with generous top padding
+                Column(
+                    modifier = Modifier
+                        .statusBarsPadding()
+                        .padding(start = 20.dp, top = 36.dp, end = 68.dp),
+                ) {
+                    Text(
+                        text = "Assalamu Alaikum,",
+                        fontSize = 15.sp,
+                        color = colors.ink2,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = readerName?.takeIf { it.isNotBlank() } ?: "Reader",
+                            style = TextStyle(
+                                fontFamily = FontFamily.Serif,
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = colors.ink,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Icon(
+                            imageVector = WirdIcons.Leaf,
+                            contentDescription = null,
+                            tint = colors.action,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = hijriText,
+                        fontSize = 13.sp,
+                        color = colors.ink2,
+                    )
+                }
+
+                // Settings gear button at top right
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 8.dp, end = 16.dp)
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(colors.card.copy(alpha = 0.85f))
+                        .clickable { onOpenSettings(null) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = WirdIcons.Gear,
+                        contentDescription = "Settings",
+                        tint = colors.ink,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+
+                // Track chip button at bottom left
+                Card(
+                    onClick = { showSwitchTrackSheet = true },
+                    shape = RoundedCornerShape(23.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.card),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 16.dp, bottom = 10.dp)
+                        .height(46.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(colors.chip, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = WirdIcons.Quran,
+                                contentDescription = null,
+                                tint = colors.action,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = activeTrack?.name ?: "Daily Reading",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = WirdIcons.ChevronDown,
+                            contentDescription = "Switch Track",
+                            tint = colors.ink2,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+
+            // Cards stack
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(y = (-14).dp)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(groundColor)
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                var cardIndex = 0
+                // TODAY'S WIRD CARD
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.card),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        // Top row: Crescent + Title + streak pill
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.Crescent,
+                                    contentDescription = null,
+                                    tint = colors.action,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                                Text(
+                                    text = "Today's Wird",
+                                    style = TextStyle(
+                                        fontFamily = FontFamily.Serif,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.ink,
+                                    ),
+                                )
+                            }
+                            val streak = progress?.currentStreak ?: 0
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isDark) Color(0xFF261D14) else Color(0xFFFBF4EA))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Image(
+                                        painter = painterResource(R.drawable.ic_fire_emoji),
+                                        contentDescription = "Streak",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Column {
+                                        Text(
+                                            text = streak.toString(),
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = colors.ink,
+                                            lineHeight = 16.sp,
+                                        )
+                                        Text(
+                                            text = "day streak",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = colors.ink2,
+                                            lineHeight = 11.sp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
-                if (effectiveTracks.isEmpty()) {
-                    StaggeredEnter(index = cardIndex++) {
-                        EmptyTracksGuideCard(
-                            onAddTrack = { onOpenSettings(SettingsDialog.EDIT_TRACK) },
+                        Spacer(Modifier.height(10.dp))
+
+                        // Portion text
+                        val surahName = assignment.surahs.firstOrNull()?.name ?: "Al-Fātiḥah"
+                        val portionText = if (assignment.verses != null && assignment.verses.isNotEmpty()) {
+                            val firstAyah = assignment.verses.first().second
+                            val lastAyah = assignment.verses.last().second
+                            if (firstAyah == lastAyah) "$surahName $firstAyah" else "$surahName $firstAyah–$lastAyah"
+                        } else {
+                            surahName
+                        }
+                        Text(
+                            text = portionText,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.ink,
                         )
-                    }
-                } else {
-                    StaggeredEnter(index = cardIndex++) {
-                        PortionCard(
-                            assignment = assignment,
-                            doneMethod = doneMethod,
-                            onOpenPage = onOpenPage,
-                            onMarkRead = onMarkRead,
-                            mode = mode,
-                            onOpenInQuran = onOpenInQuran,
-                            activeTrack = activeTrack,
-                            onOpenTrackPicker = { showTrackDialog = true },
+
+                        Spacer(Modifier.height(2.dp))
+
+                        // Page text
+                        val pStart = assignment.startPage
+                        val pEnd = assignment.endPage
+                        val pageLine = if (pStart == pEnd) "Page $pStart" else "Page $pStart → Page $pEnd"
+                        Text(
+                            text = pageLine,
+                            fontSize = 13.sp,
+                            color = colors.ink2,
                         )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // Chips row
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val pCount = (pEnd - pStart + 1).coerceAtLeast(1)
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.field)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = WirdIcons.Quran,
+                                        contentDescription = null,
+                                        tint = colors.ink2,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    Text(
+                                        text = "$pCount page${if (pCount == 1) "" else "s"}",
+                                        fontSize = 12.sp,
+                                        color = colors.ink,
+                                    )
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(colors.field)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = WirdIcons.Clock,
+                                        contentDescription = null,
+                                        tint = colors.ink2,
+                                        modifier = Modifier.size(14.dp),
+                                    )
+                                    val estMin = (pCount * 4).coerceAtLeast(3)
+                                    Text(
+                                        text = "~ $estMin min",
+                                        fontSize = 12.sp,
+                                        color = colors.ink,
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+
+                        // Progress bar row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "$doneTracksCount of $totalDueTracksCount track done today",
+                                fontSize = 12.sp,
+                                color = colors.ink2,
+                            )
+                            Text(
+                                text = "$donePct%",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.ink2,
+                            )
+                        }
+
+                        Spacer(Modifier.height(6.dp))
+
+                        // Progress track
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(colors.field),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(if (totalDueTracksCount > 0) (doneTracksCount.toFloat() / totalDueTracksCount).coerceIn(0f, 1f) else 0f)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(colors.action),
+                            )
+                        }
+
+                        // Done line with Undo if completed
+                        if (isDone) {
+                            Spacer(Modifier.height(12.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .background(colors.action, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = WirdIcons.Check,
+                                        contentDescription = null,
+                                        tint = colors.onAction,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = if (doneMethod == Method.RECITED) "Recited today" else "Marked as read",
+                                    fontSize = 15.sp,
+                                    color = colors.ink,
+                                )
+                                Spacer(Modifier.weight(1f))
+                                onUndoMarkRead?.let { undo ->
+                                    TextButton(
+                                        onClick = undo,
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                    ) {
+                                        Text(
+                                            text = "Undo",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = colors.action,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+
+                        // Actions row
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            // Primary: Recite & Verify
+                            Box(
+                                modifier = Modifier
+                                    .weight(1.3f)
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(24.dp))
+                                    .background(colors.action)
+                                    .clickable { onOpenPage() },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = WirdIcons.Mic,
+                                        contentDescription = null,
+                                        tint = colors.onAction,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Recite & Verify",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = colors.onAction,
+                                    )
+                                }
+                            }
+
+                            // Quiet: Mark Done (shown if not done)
+                            if (!isDone) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(colors.chip)
+                                        .clickable { onMarkRead() },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = WirdIcons.Check,
+                                            contentDescription = null,
+                                            tint = colors.ink,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            text = "Mark Done",
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = colors.ink,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // YOUR JOURNEY CARD
+                val totalDaysRead = progress?.totalDaysRead ?: 0
+                val recitedDays = recent.count { it.method == Method.RECITED }
+                val reciteRate = if (totalDaysRead > 0) ((recitedDays.toFloat() / totalDaysRead) * 100).toInt().coerceIn(0, 100) else 0
+
+                Card(
+                    onClick = onOpenProgress,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = colors.card),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .background(colors.disc, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = WirdIcons.Compass,
+                                        contentDescription = null,
+                                        tint = colors.action,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                                Text(
+                                    text = "Your Journey",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.ink,
+                                )
+                            }
+                            Icon(
+                                imageVector = WirdIcons.ChevronRight,
+                                contentDescription = null,
+                                tint = colors.ink2,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+
+                        val streak = progress?.currentStreak ?: 0
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            // 1. Day streak
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .background(colors.disc, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Image(
+                                            painter = painterResource(R.drawable.ic_fire_emoji),
+                                            contentDescription = "Streak",
+                                            modifier = Modifier.size(17.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = "$streak",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.ink,
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Day streak",
+                                    fontSize = 12.sp,
+                                    color = colors.ink2,
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(36.dp)
+                                    .background(colors.rule),
+                            )
+
+                            // 2. Total days
+                            Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .background(colors.disc, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = WirdIcons.Calendar,
+                                            contentDescription = null,
+                                            tint = colors.action,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = "$totalDaysRead",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.ink,
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Total days",
+                                    fontSize = 12.sp,
+                                    color = colors.ink2,
+                                )
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(36.dp)
+                                    .background(colors.rule),
+                            )
+
+                            // 3. Recite rate
+                            Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .background(colors.disc, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = WirdIcons.Award,
+                                            contentDescription = null,
+                                            tint = colors.action,
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = "$reciteRate%",
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = colors.ink,
+                                    )
+                                }
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = "Recite rate",
+                                    fontSize = 12.sp,
+                                    color = colors.ink2,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // QUICK ACCESS
+                Text(
+                    text = "Quick access",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.ink,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    // Qur'an
+                    Card(
+                        onClick = { onNavigateTab(WirdTab.QURAN) },
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.card),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                        modifier = Modifier.weight(1f).height(84.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(colors.disc, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.Quran,
+                                    contentDescription = null,
+                                    tint = colors.action,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = "Qur'an",
+                                fontSize = 12.sp,
+                                color = colors.ink2,
+                            )
+                        }
                     }
 
-                    // If active track is completed today and another track is due today, show sequential banner
-                    val nextDueTrack = if (activeTrack?.isCompletedToday() == true || doneMethod != null) {
-                        effectiveTracks.firstOrNull { it.id != activeTrack?.id && it.isDueToday() && !it.isCompletedToday() }
-                    } else null
+                    // Sūrahs
+                    Card(
+                        onClick = onOpenSurahs,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.card),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                        modifier = Modifier.weight(1f).height(84.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(colors.disc, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.Sheet,
+                                    contentDescription = null,
+                                    tint = colors.action,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = "Sūrahs",
+                                fontSize = 12.sp,
+                                color = colors.ink2,
+                            )
+                        }
+                    }
 
-                    if (nextDueTrack != null) {
-                        Spacer(Modifier.height(Scale.space3))
-                        StaggeredEnter(index = cardIndex++) {
-                            NextDueTrackBanner(
-                                nextTrack = nextDueTrack,
-                                onContinueTrack = { onSelectTrack(nextDueTrack) },
+                    // Bookmarks
+                    Card(
+                        onClick = onOpenBookmarks,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.card),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                        modifier = Modifier.weight(1f).height(84.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(colors.disc, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.Bookmark,
+                                    contentDescription = null,
+                                    tint = colors.action,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = "Bookmarks",
+                                fontSize = 12.sp,
+                                color = colors.ink2,
+                            )
+                        }
+                    }
+
+                    // History
+                    Card(
+                        onClick = onOpenProgress,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = colors.card),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
+                        modifier = Modifier.weight(1f).height(84.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .background(colors.disc, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = WirdIcons.History,
+                                    contentDescription = null,
+                                    tint = colors.action,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Text(
+                                text = "History",
+                                fontSize = 12.sp,
+                                color = colors.ink2,
                             )
                         }
                     }
                 }
 
-            // Today's Habit Clarity Card + Reflection Capsule (Option A)
-            Spacer(Modifier.height(Scale.space4))
-            StaggeredEnter(index = cardIndex++) {
-                HomeHabitClarityCard(
-                    assignment = assignment,
-                    doneMethod = doneMethod,
-                    progress = progress,
-                    turns = turns,
-                    onYesRecited = {
-                        onSaid("Already did it")
-                    },
-                    onRemindInHour = {
-                        onSaid("In an hour")
-                    },
-                    onNotToday = {
-                        onSaid("Not today")
-                    },
-                    onOpenChat = onOpenChat,
-                    onOpenPortion = onOpenPage,
-                )
+                // Bottom spacer for navigation bar clearance
+                Spacer(Modifier.height(88.dp))
             }
-
-            progress?.let { p ->
-                Spacer(Modifier.height(Scale.space4))
-                StaggeredEnter(index = cardIndex++) {
-                    NumbersCard(p = p, activeTrack = activeTrack)
-                }
-            }
-
-            Spacer(Modifier.height(Scale.space4))
-            val trackRecent = remember(recent, activeTrack) {
-                if (activeTrack == null) recent
-                else {
-                    val filtered = recent.filter { it.trackId == activeTrack.id }
-                    if (filtered.isNotEmpty()) filtered
-                    else if (recent.all { it.trackId == null }) recent
-                    else emptyList()
-                }
-            }
-            StaggeredEnter(index = cardIndex++) {
-                ThisWeekCard(trackRecent, pageFor)
-            }
-
-            // Bottom clearance for floating island dock
-            Spacer(Modifier.height(84.dp))
         }
     }
-}
 }
 
 /**
@@ -379,6 +1137,7 @@ private fun PortionCard(
     onOpenInQuran: (() -> Unit)?,
     activeTrack: ReadingTrack? = null,
     onOpenTrackPicker: (() -> Unit)? = null,
+    today: LocalDate = LocalDate.now(),
 ) {
     val colors = LocalWirdColors.current
     val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
@@ -515,14 +1274,11 @@ private fun PortionCard(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val plannedUnits = activeTrack?.plan()?.unitsOn(today.dayOfWeek) ?: assignment.units
             val targetLabel = if (activeTrack?.customTargetVerses != null) {
                 "${activeTrack.customTargetVerses} verses"
-            } else if (assignment.units <= 1) {
-                "½ page"
-            } else if (assignment.units <= 2) {
-                "1 page"
             } else {
-                "${assignment.units / 2} pages"
+                unitsLabel(plannedUnits).replaceFirstChar { it.uppercase() }
             }
             ClayStatPill(
                 value = targetLabel,
@@ -548,11 +1304,7 @@ private fun PortionCard(
 
         // Sūrah completion progress loader (measures progress through this sūrah rather than the whole mushaf)
         val surahSpan = surah?.let { (it.lastPage - it.firstPage + 1).coerceAtLeast(1) } ?: 1
-        val direction = activeTrack?.direction ?: ReadingDirection.TOWARDS_NAS
-        val baseInto = when (direction) {
-            ReadingDirection.TOWARDS_FATIHAH -> surah?.let { (it.lastPage - assignment.startPage).coerceAtLeast(0) } ?: 0
-            ReadingDirection.TOWARDS_NAS -> surah?.let { (assignment.startPage - it.firstPage).coerceAtLeast(0) } ?: 0
-        }
+        val baseInto = surah?.let { (assignment.startPage - it.firstPage).coerceAtLeast(0) } ?: 0
         val pagesDoneToday = if (done) (assignment.units / 2).coerceAtLeast(1) else 0
         val pagesCompleted = (baseInto + pagesDoneToday).coerceIn(0, surahSpan)
         val isSurahComplete = done && pagesCompleted >= surahSpan
@@ -1371,11 +2123,7 @@ private val HIJRI_MONTHS = listOf(
  * here, because the figure can only show where it starts.
  */
 private fun portionDetail(a: Assignment, doneMethod: Method?): String {
-    val amount = when (a.units) {
-        1 -> "Half a page"
-        2 -> "One page"
-        else -> "${a.units / 2} pages"
-    }
+    val amount = unitsLabel(a.units).replaceFirstChar { it.uppercase() }
     val span = if (a.startPage == a.endPage) null else "to ${a.endPage}"
     val state = when (doneMethod) {
         Method.RECITED -> "recited aloud"

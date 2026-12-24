@@ -174,6 +174,7 @@ fun TodayScreen(
     onDownloadModel: ((RecitationModel) -> Unit)? = null,
     isModelReady: Boolean = false,
     onOpenSettings: ((SettingsSubScreen, SettingsDialog?) -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = LocalWirdColors.current
     val todaysPages = remember(assignment) { assignment.pages }
@@ -241,8 +242,24 @@ fun TodayScreen(
     var heard by remember { mutableStateOf<HeardResult?>(null) }
     var level by remember { mutableFloatStateOf(0f) }
     var problem by remember { mutableStateOf<String?>(null) }
+    var showRecordingExitDialog by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) { onDispose { recitation.release() } }
+    BackHandler(enabled = recording) {
+        showRecordingExitDialog = true
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            if (recording) {
+                val file = recitation.stop()
+                if (file != null) {
+                    onDone(com.mosman.wird.domain.Method.RECITED, file)
+                }
+            } else {
+                recitation.release()
+            }
+        }
+    }
 
     LaunchedEffect(recording) {
         seconds = 0
@@ -287,6 +304,7 @@ fun TodayScreen(
         val p = openPage ?: return@LaunchedEffect
         jumpCount++
         jump = PageJump(p, jumpCount)
+        chromeShown = true
         onOpenPageHandled()
     }
 
@@ -509,13 +527,9 @@ fun TodayScreen(
                 return@launch
             }
 
-            // If startAt was not specified, start at the first verse on the currently viewed page
-            val effectiveStartAt = startAt ?: run {
-                val layout = repo.layoutOnly(current)
-                layout?.glyphs?.firstOrNull { !it.isEndMarker }?.verseKey
-            }
-            val list = if (customVerses != null) customVerses else if (effectiveStartAt != null && effectiveStartAt !in verses) listOf(effectiveStartAt) else verses
-            val begin = if (effectiveStartAt != null) list.indexOf(effectiveStartAt).coerceAtLeast(0) else 0
+            // If startAt was not specified, start at the first verse of today's portion (B13)
+            val (list, begin) = com.mosman.wird.domain.buildListenQueue(verses, startAt, customVerses)
+            val effectiveStartAt = list.getOrNull(begin)
             loaded = list
             rangeRepeat = rangeRepeatCount
 
@@ -543,7 +557,11 @@ fun TodayScreen(
     SetStatusBarAppearance(isLightBackground = !dark)
 
     WirdTheme(mode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LocalWirdColors.current.page),
+    ) {
         // **The controls sit over the page while something is playing, and vanish when it
         // stops.** His ask, 2026-08-19. Drawn last so it lands above the mushaf, aligned to
         // the bottom because that is where a thumb already is and § 5e keeps the top of the
@@ -700,7 +718,7 @@ fun TodayScreen(
         if (translationMode) {
             TranslationScreen(
                 pageNumber = current,
-                modifier = Modifier.safeDrawingPadding(),
+                modifier = Modifier.safeDrawingPadding().padding(top = 58.dp),
                 showAyah = store.ayahBeforeTranslation,
                 sources = selectedTranslationSources,
                 onSelectSources = { selectedTranslationSources = it },
@@ -712,7 +730,7 @@ fun TodayScreen(
             jump = jump,
             highlightPortion = isWirdSession,
             allowedPageRange = allowedRange,
-            modifier = Modifier.safeDrawingPadding(),
+            modifier = Modifier.safeDrawingPadding().padding(top = 58.dp),
             onPageChanged = {
                 current = it
                 onPageVisited(it)
@@ -832,6 +850,7 @@ fun TodayScreen(
                 isWirdSession = isWirdSession,
                 onBrowseSurahs = onBrowseSurahs,
                 onSettings = { chromeShown = false; onSettings() },
+                onSearch = onSearch?.let { action -> { chromeShown = false; action() } },
                 audio = audio,
                 // The bar stays up while it plays. It is the only stop control, and a
                 // stop button that vanishes the moment you use it is how you end up
@@ -841,7 +860,13 @@ fun TodayScreen(
                 onChangeReciter = { showReciterPicker = true },
                 dark = dark,
                 onNightMode = onNightMode,
-                onBack = onBack,
+                onBack = {
+                    if (recording) {
+                        showRecordingExitDialog = true
+                    } else {
+                        onBack()
+                    }
+                },
                 translation = translationMode,
                 onToggleTranslation = { translationMode = !translationMode },
                 onOpenTranslationDialog = {
@@ -999,6 +1024,30 @@ fun TodayScreen(
         )
     }
 
+    if (showRecordingExitDialog) {
+        RecordingExitDialog(
+            onKeepReciting = {
+                showRecordingExitDialog = false
+            },
+            onStopAndKeep = {
+                showRecordingExitDialog = false
+                recording = false
+                val file = recitation.stop()
+                if (file != null) {
+                    heard = judgeRecitation(levels)
+                    onDone(com.mosman.wird.domain.Method.RECITED, file)
+                }
+                onBack()
+            },
+            onDiscard = {
+                showRecordingExitDialog = false
+                recording = false
+                recitation.cancel()
+                onBack()
+            },
+        )
+    }
+
     rangePlayStartVerse?.let { startV ->
         if (showRangePlayDialog) {
             RangePlayDialog(
@@ -1061,6 +1110,7 @@ private fun ChromeBar(
     selectedSources: List<com.mosman.wird.data.TranslationSource> = com.mosman.wird.data.TranslationSource.entries,
     onSelectSources: (List<com.mosman.wird.data.TranslationSource>) -> Unit = {},
     onOpenTranslationDialog: () -> Unit = {},
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = LocalWirdColors.current
     var menuOpen by remember { mutableStateOf(false) }
@@ -1070,10 +1120,24 @@ private fun ChromeBar(
             .fillMaxWidth()
             .background(colors.surfaceRaised)
             .safeDrawingPadding()
-            .padding(horizontal = Scale.space4, vertical = Scale.space2),
+            .padding(horizontal = Scale.space3, vertical = Scale.space2),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // Back button to return to Sūrahs or previous screen
+        IconButton(
+            onClick = onBack,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                imageVector = WirdIcons.Back,
+                contentDescription = "Back",
+                tint = colors.onSurfaceRaised,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(Modifier.width(4.dp))
+
         // Center: Surah title, page & juz, progress streak
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -1110,11 +1174,25 @@ private fun ChromeBar(
             }
         }
 
-        // Right side: 1) Bookmark glyph, 2) Translation globe (1 tap), 3) 3-lines menu
+        // Right side: 1) Search icon, 2) Bookmark glyph, 3) Translation globe, 4) 3-lines menu
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            if (onSearch != null) {
+                IconButton(
+                    onClick = onSearch,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = WirdIcons.Search,
+                        contentDescription = "Search",
+                        tint = colors.onSurfaceRaised,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+
             // Bookmark Glyph (matches squircle vector style on home screen)
             IconButton(
                 onClick = onToggleBookmark,
@@ -1755,6 +1833,120 @@ private fun ClayConfirmDialog(
                                 text = confirmLabel,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordingExitDialog(
+    onKeepReciting: () -> Unit,
+    onStopAndKeep: () -> Unit,
+    onDiscard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalWirdColors.current
+    val isDark = colors.surface == Color(0xFF212121) || colors.surface == Color(0xFF191A1E)
+
+    Dialog(
+        onDismissRequest = onKeepReciting,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Color.Black.copy(alpha = 0.5f))
+                .clickable(onClick = onKeepReciting)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clayCard(
+                        shape = RoundedCornerShape(26.dp),
+                        backgroundColor = if (isDark) Color(0xFF14221B) else Color.White,
+                        highlightColor = Color.White.copy(alpha = if (isDark) 0.1f else 0.95f),
+                        shadowColor = Color.Black.copy(alpha = 0.35f),
+                        elevation = 16.dp,
+                    )
+                    .clickable(enabled = false) {}
+                    .padding(22.dp),
+            ) {
+                Column {
+                    Text(
+                        text = "Recitation in progress",
+                        color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+
+                    Text(
+                        text = "You are currently recording your recitation. What would you like to do before leaving?",
+                        color = if (isDark) Color(0xFF8FA597) else Color(0xFF556C60),
+                        fontSize = 13.5.sp,
+                        lineHeight = 19.sp,
+                        modifier = Modifier.padding(bottom = 20.dp),
+                    )
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = onKeepReciting,
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (isDark) Color(0xFF245847) else Color(0xFF2D6B52),
+                                contentColor = Color.White,
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Text(
+                                text = "Keep reciting",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clayPill(
+                                    shape = RoundedCornerShape(14.dp),
+                                    backgroundColor = if (isDark) Color(0xFF1A2A20) else Color(0xFFEDE8DD),
+                                    elevation = 2.dp,
+                                )
+                                .clickable(onClick = onStopAndKeep)
+                                .padding(vertical = 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Stop and keep",
+                                color = if (isDark) Color(0xFF8ED676) else Color(0xFF245847),
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(onClick = onDiscard)
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "Discard",
+                                color = if (isDark) Color(0xFFE57373) else Color(0xFFC62828),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
