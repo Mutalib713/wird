@@ -2,6 +2,8 @@ package com.mosman.wird.ui
 
 import android.provider.Settings
 import androidx.compose.foundation.layout.size
+import com.mosman.wird.audio.AudioQuality
+import com.mosman.wird.audio.RecitationSizes
 import com.mosman.wird.data.DataOnDevice
 import com.mosman.wird.data.ReadingMode
 import com.mosman.wird.data.ThemeMode
@@ -31,7 +33,12 @@ internal fun directionLabel(direction: ReadingDirection): String = when (directi
 
 internal fun megabytes(bytes: Long): String =
     if (bytes < 1024L * 1024L) "${bytes / 1024} KB"
-    else String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / 1024.0 / 1024.0)
+    else if (bytes < 1024L * 1024L * 1024L) String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / 1024.0 / 1024.0)
+    else String.format(java.util.Locale.getDefault(), "%.1f GB", bytes / 1024.0 / 1024.0 / 1024.0)
+
+/** What an average page of recitation costs to fetch. The voices differ a lot. */
+internal fun pageSize(reciter: String, quality: AudioQuality): String =
+    "about ${megabytes(RecitationSizes.wholeQuran(reciter, quality) / Mushaf.PAGES)} a page"
 
 internal fun dataLabel(d: DataOnDevice?): String {
     if (d == null) return "Checking…"

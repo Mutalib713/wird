@@ -1,7 +1,6 @@
 package com.mosman.wird.mushaf
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -10,7 +9,9 @@ import android.content.Intent
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.mosman.wird.DOWNLOAD_CHANNEL
 import com.mosman.wird.MainActivity
+import com.mosman.wird.createDownloadChannel
 import com.mosman.wird.domain.Mushaf
 import java.io.File
 import com.mosman.wird.audio.RecitationModel
@@ -110,7 +111,7 @@ class MushafDownloadService : Service() {
         // Already running: a second tap must not start a second sweep over 604 pages.
         if (job?.isActive == true) return START_NOT_STICKY
 
-        createChannel()
+        createDownloadChannel(this)
         val repo = MushafRepository(applicationContext)
         val initialCached = repo.cached()
         val initialBytes = initialCached.second.coerceAtLeast((initialCached.first.toLong() * ESTIMATED_TOTAL_BYTES) / Mushaf.PAGES)
@@ -150,7 +151,7 @@ class MushafDownloadService : Service() {
     /** A recitation model, with its own progress and its own finishing line. */
     private fun startModel(model: RecitationModel) {
         if (job?.isActive == true) return
-        createChannel()
+        createDownloadChannel(this)
         startForeground(NOTIFICATION_ID, modelNotification(model, 0, 0))
         _modelProgress.value = ModelProgress(model, 0, 0)
 
@@ -184,7 +185,7 @@ class MushafDownloadService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val mb = (total.takeIf { it > 0 } ?: (model.megabytes * 1024L * 1024L))
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, DOWNLOAD_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle("Getting the recitation checker")
             .setContentText("${done / 1024 / 1024} of ${mb / 1024 / 1024} MB")
@@ -196,7 +197,7 @@ class MushafDownloadService : Service() {
     }
 
     private fun modelDone(model: RecitationModel, ok: Boolean): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder(this, DOWNLOAD_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(if (ok) "Wird can listen now" else "That download didn't finish")
             .setContentText(
@@ -225,7 +226,7 @@ class MushafDownloadService : Service() {
         val totalMb = String.format(java.util.Locale.US, "%.1f", totalBytes.toFloat() / (1024 * 1024))
         val content = if (bytesDone > 0) "$remaining pages left · $doneMb / $totalMb MB" else "$remaining pages left"
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, DOWNLOAD_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setContentTitle("Getting the mushaf")
             .setContentText(content)
@@ -245,7 +246,7 @@ class MushafDownloadService : Service() {
      * because the download resumes.
      */
     private fun done(failed: Int): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder(this, DOWNLOAD_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setContentTitle(if (failed == 0) "The mushaf is on your phone" else "Mushaf mostly downloaded")
             .setContentText(
@@ -261,20 +262,7 @@ class MushafDownloadService : Service() {
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, n)
     }
 
-    private fun createChannel() {
-        val manager = getSystemService(NotificationManager::class.java) ?: return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Downloads",
-            // Low: a download is something to glance at, never something to interrupt for.
-            // The daily nudge is the only thing in this app allowed to be loud.
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply { description = "Progress while the mushaf is being fetched" }
-        manager.createNotificationChannel(channel)
-    }
-
     companion object {
-        private const val CHANNEL_ID = "wird_downloads"
         private const val NOTIFICATION_ID = 4201
         private const val ACTION_STOP = "com.mosman.wird.STOP_DOWNLOAD"
         private const val EXTRA_MODEL = "com.mosman.wird.MODEL"

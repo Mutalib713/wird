@@ -4,22 +4,20 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileNotFoundException
 import com.mosman.wird.data.SafeFile
-import java.net.HttpURLConnection
-import java.net.URL
 
-fun isWifi(context: Context): Boolean {
-    val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
-    val network = cm.activeNetwork ?: return false
-    val caps = cm.getNetworkCapabilities(network) ?: return false
-    return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-}
+/**
+ * Whether a big download here could cost the reader money.
+ *
+ * Asks Android, not "is it Wi-Fi": a phone's hotspot is Wi-Fi and still spends somebody's data.
+ */
+fun costsData(context: Context): Boolean =
+    context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: true
 
 /**
  * How good the recitation audio should sound, against what it costs to fetch.
@@ -31,29 +29,28 @@ fun isWifi(context: Context): Boolean {
  *
  * Mutalib chose "let me pick" on 2026-08-16, defaulting to [LIGHT].
  */
-enum class AudioQuality(val label: String, val perPageMb: String) {
+enum class AudioQuality(val label: String) {
 
     /**
-     * 64 kbps mono. About 1.1 MB a page, ~34 MB a month for a page a day.
+     * 64 kbps mono. A page is about 1.2 MB in al-Shatri's voice; see [RecitationSizes] for the others.
      *
      * The same bitrate Wird already records *his* recitations at, which he has listened
      * back to and been happy with. Only everyayah.com publishes Shatri at this size; the
      * Quran.com API points exclusively at the 128 kbps set.
      */
-    LIGHT("Lighter on data", "~1.1 MB a page"),
+    LIGHT("Lighter on data"),
 
     /**
-     * 128 kbps. About 2.3 MB a page, ~68 MB a month.
+     * 128 kbps, except Abdul Basit, whose copy on Quran.com is 192. Two to three times the data.
      *
      * Served by Quran.com's own CDN, which answered from a Ghanaian edge when this was
      * measured (`CDN-RequestCountryCode: GH`), so it should be the quicker of the two for
      * the people who will actually use this.
      */
-    BETTER("Better audio", "~2.3 MB a page");
+    BETTER("Better audio");
 
-    /** everyayah and Quran.com agree on the filename: three digits of each. */
     fun urlFor(reciter: String = "Abu Bakr al-Shatri", surah: Int, ayah: Int): String {
-        val file = "%03d%03d.mp3".format(surah, ayah)
+        val file = ayahFileName(surah, ayah)
         return when (reciter) {
             "Mishary Rashid Alafasy" -> when (this) {
                 LIGHT -> "https://everyayah.com/data/Alafasy_64kbps/$file"
@@ -134,6 +131,7 @@ sealed interface AudioState {
 class PortionAudio(private val context: Context) {
 
     private var player: MediaPlayer? = null
+    private val saved = SavedRecitations.on(context)
 
     /**
      * Which listen is the current one.
@@ -148,39 +146,22 @@ class PortionAudio(private val context: Context) {
      * A counter fixes the ordering and one more thing besides: two quick taps now
      * supersede each other cleanly instead of both writing to the same player.
      */
+    @Volatile
     private var run = 0
 
-    /**
-     * Make sure every ayah in [verses] is on disk, reporting progress as it goes.
-     *
-     * Already-cached ayahs cost nothing, so this is free from the second listen onward —
-     * which is what makes the airplane-mode promise true.
-     *
-     * @param verses verse keys, "36:28" style, in reading order.
-     * @return the files in the same order, or null if any could not be fetched. All or
-     * nothing on purpose: a portion with a hole in the middle would stop halfway through
-     * and look like a crash.
-     */
-    fun isCached(verses: List<String>, quality: AudioQuality, reciter: String = "Abu Bakr al-Shatri"): Boolean {
-        val dir = dirFor(reciter, quality)
-        return verses.all { key ->
-            val surah = key.substringBefore(':').toIntOrNull() ?: return@all false
-            val ayah = key.substringAfter(':').toIntOrNull() ?: return@all false
-            val f = File(dir, "%03d%03d.mp3".format(surah, ayah))
-            f.exists() && f.length() >= MIN_PLAUSIBLE_BYTES
-        }
-    }
+    /** Whether all of [verses] can play without internet. */
+    fun isCached(verses: List<String>, quality: AudioQuality, reciter: String = "Abu Bakr al-Shatri"): Boolean =
+        verses.all { onPhone(it, quality, reciter) != null }
 
-    fun uncachedBytesEstimate(verses: List<String>, quality: AudioQuality, reciter: String = "Abu Bakr al-Shatri"): Long {
-        val dir = dirFor(reciter, quality)
-        val count = verses.count { key ->
-            val surah = key.substringBefore(':').toIntOrNull() ?: return@count false
-            val ayah = key.substringAfter(':').toIntOrNull() ?: return@count false
-            val f = File(dir, "%03d%03d.mp3".format(surah, ayah))
-            !f.exists() || f.length() < MIN_PLAUSIBLE_BYTES
-        }
-        val perAyah = if (quality == AudioQuality.LIGHT) 85_000L else 135_000L
-        return (count * perAyah).coerceAtLeast(0L)
+    fun uncachedBytesEstimate(verses: List<String>, quality: AudioQuality, reciter: String = "Abu Bakr al-Shatri"): Long =
+        verses.filter { onPhone(it, quality, reciter) == null }
+            .sumOf { RecitationSizes.verse(reciter, quality, it.substringBefore(':').toInt()) }
+
+    /** This verse's file: a sūrah the reader saved first (any quality), then what playing has fetched. */
+    private fun onPhone(verseKey: String, quality: AudioQuality, reciter: String): File? {
+        val (surah, ayah) = verseKey.split(':').map { it.toInt() }
+        return saved.find(reciter, surah, ayah)
+            ?: File(dirFor(reciter, quality), ayahFileName(surah, ayah)).takeIf { it.length() >= MIN_PLAUSIBLE_BYTES }
     }
 
     /**
@@ -204,54 +185,26 @@ class PortionAudio(private val context: Context) {
         val dir = dirFor(reciter, quality)
         val files = mutableListOf<File>()
 
-        var existingBytes = 0L
-        var uncachedCount = 0
-        verses.forEach { key ->
-            val surah = key.substringBefore(':').toIntOrNull()
-            val ayah = key.substringAfter(':').toIntOrNull()
-            if (surah != null && ayah != null) {
-                val f = File(dir, "%03d%03d.mp3".format(surah, ayah))
-                if (f.exists() && f.length() >= MIN_PLAUSIBLE_BYTES) {
-                    existingBytes += f.length()
-                } else {
-                    uncachedCount++
-                }
-            }
-        }
-
-        val perAyah = if (quality == AudioQuality.LIGHT) 85_000L else 135_000L
-        var totalBytesEstimate = existingBytes + (uncachedCount * perAyah).coerceAtLeast(100_000L)
-        var bytesDownloaded = existingBytes
-
-        onProgress(0, verses.size, bytesDownloaded, totalBytesEstimate)
+        var bytesDownloaded = verses.sumOf { onPhone(it, quality, reciter)?.length() ?: 0L }
+        val totalBytes = bytesDownloaded + uncachedBytesEstimate(verses, quality, reciter)
+        fun report(done: Int) = onProgress(done, verses.size, bytesDownloaded, maxOf(totalBytes, bytesDownloaded))
+        report(0)
 
         verses.forEachIndexed { i, key ->
             // Superseded by a later listen, or stopped. Not a failure — just not ours.
             if (mine != run) return@withContext null
-            val surah = key.substringBefore(':').toIntOrNull() ?: return@withContext null
-            val ayah = key.substringAfter(':').toIntOrNull() ?: return@withContext null
-
-            val f = File(dir, "%03d%03d.mp3".format(surah, ayah))
-            if (!f.exists() || f.length() < MIN_PLAUSIBLE_BYTES) {
-                if (f.exists()) f.delete()
-                val bytes = getBytes(quality.urlFor(reciter, surah, ayah)) { chunk ->
+            var file = onPhone(key, quality, reciter)
+            if (file == null) {
+                val (surah, ayah) = key.split(':').map { it.toInt() }
+                val bytes = Mp3Fetch.get(quality.urlFor(reciter, surah, ayah), stillWanted = { mine == run }) { chunk ->
                     bytesDownloaded += chunk
-                    if (bytesDownloaded > totalBytesEstimate) {
-                        totalBytesEstimate = bytesDownloaded + 50_000L
-                    }
-                    onProgress(i, verses.size, bytesDownloaded, totalBytesEstimate)
+                    report(i)
                 } ?: return@withContext null
-
-                // A 678-byte HTML error page arrives with a 200 from these CDNs — the same
-                // trap the fonts had. Trust the byte count, never the status line.
-                if (bytes.size < MIN_PLAUSIBLE_BYTES) {
-                    Log.w(TAG, "$key was only ${bytes.size} bytes — not audio")
-                    return@withContext null
-                }
-                SafeFile.writePart(f, bytes)
+                file = File(dir, ayahFileName(surah, ayah))
+                SafeFile.writePart(file, bytes)
             }
-            files += f
-            onProgress(i + 1, verses.size, bytesDownloaded, totalBytesEstimate)
+            files += file
+            report(i + 1)
         }
 
         Log.i(TAG, "portion cached: ${files.size} ayahs, ${files.sumOf { it.length() } / 1024} KB")
@@ -311,16 +264,9 @@ class PortionAudio(private val context: Context) {
         this.rangePlayed = 0
         this.verses = verses
         this.onBuffering = onBuffering
-        val dir = dirFor(reciter, quality)
         this.items = verses.map { key ->
-            val surah = key.substringBefore(':').toIntOrNull() ?: 1
-            val ayah = key.substringAfter(':').toIntOrNull() ?: 1
-            val f = File(dir, "%03d%03d.mp3".format(surah, ayah))
-            if (f.exists() && f.length() >= MIN_PLAUSIBLE_BYTES) {
-                PlayItem(verseKey = key, localFile = f)
-            } else {
-                PlayItem(verseKey = key, streamUrl = quality.urlFor(reciter, surah, ayah))
-            }
+            val (surah, ayah) = key.split(':').map { it.toInt() }
+            PlayItem(key, localFile = onPhone(key, quality, reciter), streamUrl = quality.urlFor(reciter, surah, ayah))
         }
         this.onVerse = onVerse
         this.onFinished = onFinished
@@ -446,6 +392,9 @@ class PortionAudio(private val context: Context) {
                         handleCompletion(mine, index)
                     }
                     prepareAsync()
+                } else {
+                    // Deleted from Settings since this was loaded. Stop, rather than sit there silent.
+                    throw FileNotFoundException(item.verseKey)
                 }
             }.onFailure {
                 Log.w(TAG, "could not play ${item.verseKey}", it)
@@ -484,8 +433,7 @@ class PortionAudio(private val context: Context) {
     // ---- disk ----
 
     private fun dirFor(reciter: String, quality: AudioQuality): File {
-        val safe = reciter.lowercase().replace("[^a-z0-9]".toRegex(), "_")
-        return File(File(File(context.filesDir, "recitation-audio"), safe), quality.name).apply { mkdirs() }
+        return playedFolder(context, reciter, quality).apply { mkdirs() }
     }
 
     /**
@@ -512,37 +460,6 @@ class PortionAudio(private val context: Context) {
         Log.i(TAG, "pruned audio cache to ${total / 1024} KB")
     }
 
-    private fun getBytes(url: String, onChunk: ((Int) -> Unit)? = null): ByteArray? {
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "Wird/0.1 (Android)")
-            }
-            if (conn.responseCode !in 200..299) {
-                Log.w(TAG, "HTTP ${conn.responseCode} for $url")
-                return null
-            }
-            val buffer = ByteArray(8192)
-            val out = ByteArrayOutputStream()
-            conn.inputStream.use { input ->
-                var read: Int
-                while (input.read(buffer).also { read = it } != -1) {
-                    out.write(buffer, 0, read)
-                    onChunk?.invoke(read)
-                }
-            }
-            out.toByteArray()
-        } catch (e: Exception) {
-            Log.w(TAG, "audio fetch failed: $url", e)
-            null
-        } finally {
-            conn?.disconnect()
-        }
-    }
-
     // One companion object, because a class only gets one — the second one this gained by
     // accident took the whole file down with unresolved references to its own constants.
     companion object {
@@ -554,8 +471,9 @@ class PortionAudio(private val context: Context) {
 
         private const val TAG = "WirdRecital"
 
-        /** The error pages these CDNs return with a 200 are around 678 bytes. */
-        private const val MIN_PLAUSIBLE_BYTES = 4_000L
+        /** Where verses that playing fetched live, until [prune] clears the oldest. */
+        fun playedFolder(context: Context, reciter: String, quality: AudioQuality) =
+            File(File(File(context.filesDir, "recitation-audio"), voiceFolder(reciter)), quality.name)
 
         /** ~20 pages at the heavier bitrate. Enough to revisit, bounded enough to forget. */
         private const val MAX_CACHE_BYTES = 50L * 1024 * 1024

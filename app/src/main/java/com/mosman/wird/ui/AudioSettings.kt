@@ -110,14 +110,14 @@ internal fun AudioSettings(
 
                 ClaySettingRow(
                     title = "Audio quality",
-                    subtitle = "${audioQuality.label} · Abu Bakr al-Shatri",
+                    subtitle = "${audioQuality.label} · ${pageSize(selectedReciter, audioQuality)}",
                     onClick = { onOpenDialog(SettingsDialog.AUDIO_QUALITY) },
                 )
 
                 // Audio Manager: reciter voice downloads
                 ClaySettingRow(
                     title = "Audio Manager",
-                    subtitle = "$selectedReciter · Download voices & reciters",
+                    subtitle = "$selectedReciter · Choose a voice, save sūrahs",
                     onClick = { onOpenScreen(SettingsSubScreen.AUDIO_MANAGER) },
                 )
 
@@ -180,12 +180,14 @@ internal fun AudioSettings(
 internal fun AudioManager(
     downloadAmount: String,
     selectedReciter: String,
+    audioQuality: AudioQuality,
     store: WirdStore,
     isDark: Boolean,
     onOpenDialog: (SettingsDialog) -> Unit,
     onBack: () -> Unit,
     onDownloadAmountChange: (String) -> Unit,
 ) {
+    val offline = rememberOfflineRecitations(selectedReciter, audioQuality)
     Column(modifier = Modifier.fillMaxSize()) {
         // Top Bar
         Row(
@@ -240,12 +242,11 @@ internal fun AudioManager(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(top = 4.dp, bottom = 40.dp),
         ) {
             // Card 0: Download Amount Selector Card
             item {
-                ClaySection(title = "Download Amount") {
+                ClaySection(title = "Download Amount", modifier = Modifier.padding(bottom = 14.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -282,7 +283,7 @@ internal fun AudioManager(
 
             // Card 1: Active Reciter Card
             item {
-                ClaySection(title = "Selected Reciter") {
+                ClaySection(title = "Selected Reciter", modifier = Modifier.padding(bottom = 14.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -326,21 +327,17 @@ internal fun AudioManager(
                 }
             }
 
-            // ⚠ "Download all 114" and a GET button for each sūrah stood here. They only
-            // changed their own labels: nothing was ever downloaded, and six sūrahs
-            // said READY on every phone.
+            offlineRecitations(offline)
+
             item {
-                ClaySection(title = "Offline audio") {
-                    Text(
-                        text = "Verses you play are saved on this phone, so they play again without " +
-                            "internet. Each voice keeps about 50 MB, and the oldest go first. " +
-                            "Nothing new is saved while Streaming is on.",
-                        color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                        modifier = Modifier.padding(vertical = 10.dp),
-                    )
-                }
+                Text(
+                    text = "Verses you play without saving are kept too, up to about 50 MB a voice. " +
+                        "The oldest go first.",
+                    color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    modifier = Modifier.padding(vertical = 14.dp, horizontal = 6.dp),
+                )
             }
         }
     }

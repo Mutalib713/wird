@@ -308,6 +308,7 @@ fun SettingsScreen(
             SettingsSubScreen.AUDIO_MANAGER -> AudioManager(
                 downloadAmount = downloadAmount,
                 selectedReciter = selectedReciter,
+                audioQuality = audioQuality,
                 store = store,
                 isDark = isDark,
                 onOpenDialog = { activeDialog = it },
@@ -435,8 +436,8 @@ fun SettingsScreen(
                 ClayOptionDialog(
                     title = "Audio quality",
                     options = listOf(
-                        DialogOption(AudioQuality.LIGHT, "Standard (64 kbps)", "1.1 MB / page · Recommended for mobile data"),
-                        DialogOption(AudioQuality.BETTER, "High (128 kbps)", "2.3 MB / page · Best sound quality"),
+                        DialogOption(AudioQuality.LIGHT, "Standard", "${pageSize(selectedReciter, AudioQuality.LIGHT)} · Recommended for mobile data"),
+                        DialogOption(AudioQuality.BETTER, "High", "${pageSize(selectedReciter, AudioQuality.BETTER)} · Best sound quality"),
                     ),
                     selected = audioQuality,
                     onSelect = onAudioQuality,

@@ -627,7 +627,7 @@ fun TodayScreen(
     listening.waiting?.let { asked ->
         ClayConfirmDialog(
             title = "Download Reciter Audio?",
-            message = "You are on mobile data. Download recitation (~${String.format(java.util.Locale.US, "%.1f", asked.megabytes)} MB) by ${listening.reciter}?",
+            message = "This connection may use mobile data. Download recitation (~${String.format(java.util.Locale.US, "%.1f", asked.megabytes)} MB) by ${listening.reciter}?",
             confirmLabel = "Download with data",
             cancelLabel = "Wait for Wi-Fi",
             onConfirm = { listening.answerDataQuestion(download = true) },

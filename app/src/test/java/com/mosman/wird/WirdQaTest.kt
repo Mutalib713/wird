@@ -749,10 +749,6 @@ class WirdQaTest {
         }
         // The default protects the data bill; only a deliberate tap moves off it.
         assertEquals(AudioQuality.LIGHT, AudioQuality.entries.first())
-        // Both labels say what they cost, because "better" with no number is not a choice.
-        AudioQuality.entries.forEach { q ->
-            assertTrue("${q.name} should state its size", q.perPageMb.contains("MB"))
-        }
     }
 
 

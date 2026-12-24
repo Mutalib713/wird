@@ -10,7 +10,7 @@ import com.mosman.wird.audio.AudioQuality
 import com.mosman.wird.audio.AudioState
 import com.mosman.wird.audio.ListenPress
 import com.mosman.wird.audio.PortionAudio
-import com.mosman.wird.audio.isWifi
+import com.mosman.wird.audio.costsData
 import com.mosman.wird.audio.listenPress
 import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.JuzIndex
@@ -149,7 +149,7 @@ internal class PageListening(
             val (list, begin) = buildListenQueue(verses, startAt, range)
             loaded = list
             repeatRange = times
-            val needsData = !store.streamingAudio && !player.isCached(list, quality, reciter) && !isWifi(context)
+            val needsData = !store.streamingAudio && !player.isCached(list, quality, reciter) && costsData(context)
             if (needsData) {
                 val bytes = player.uncachedBytesEstimate(list, quality, reciter)
                 waiting = WaitingForData(list, begin, quality, (bytes / (1024f * 1024f)).coerceAtLeast(0.5f))

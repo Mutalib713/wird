@@ -169,6 +169,12 @@
             android:exported="false" />
 
 
+        <!-- Saves whole sūrahs of recitation, for the same reason and in the same way. -->
+        <service
+            android:name=".audio.RecitationDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <service
             android:name=".mushaf.MushafDownloadService"
             android:exported="false"
