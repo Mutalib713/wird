@@ -34,6 +34,7 @@ import com.mosman.wird.domain.arrowLabel
 import com.mosman.wird.ui.INTENTIONS
 import com.mosman.wird.ui.PlainButton
 import com.mosman.wird.ui.WirdIcons
+import com.mosman.wird.ui.hairlineCard
 import com.mosman.wird.ui.theme.LocalWirdColors
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -222,7 +223,7 @@ internal fun ReviewQuestion(asking: Asking, onEdit: (Question) -> Unit) = Questi
         AnswerSaid(Question.INTENTION, WirdIcons.Leaf, "Intention", answers.intention ?: "None"),
         AnswerSaid(Question.REMINDER, WirdIcons.Bell, "Reminder", answers.reminderLabel()),
     )
-    Column(Modifier.firstRunCard(RoundedCornerShape(18.dp))) {
+    Column(Modifier.hairlineCard(RoundedCornerShape(18.dp))) {
         rows.forEachIndexed { i, row ->
             if (i > 0) RowRule()
             AnswerRow(row.icon, row.label, row.answer) {

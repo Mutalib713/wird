@@ -155,7 +155,7 @@ fun AboutScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Card 3: Header Photos
+        // Card 3: Photos
         Card(
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = colors.card),
@@ -164,7 +164,7 @@ fun AboutScreen(
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Text(
-                    text = "Header photos",
+                    text = "Photos",
                     style = TextStyle(
                         fontFamily = FontFamily.Serif,
                         fontSize = 18.sp,

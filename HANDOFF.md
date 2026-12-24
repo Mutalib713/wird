@@ -97,6 +97,7 @@ app/src/main/java/com/mosman/wird/
 | Settings pop-ups | DailyTargetDialog, WeeklyScheduleDialog, PositionPicker, ReminderHelpDialogs |
 | Tracks | EditTrackDialog + TrackFields, TrackPositionPickerDialog, ManageTracksDialog |
 | Reminders | ReminderDialog, ReminderOptions |
+| Open questions (Gemini) | OpenQuestions (the switch, the notice, sending), AnswerSources (verses and links under an answer), `data/AskGemini.kt`, `domain/AskReply.kt`. The server is `api/ask.mjs`. Off unless the build is given `wird.askUrl`: docs/GEMINI-SETUP.md |
 | First run | `firstrun/`: FirstRun (the order), PhotoScreens + IntroScreens, TrackQuestions + StartQuestion + ReminderQuestion, FinishScreens, FirstRunParts + FirstRunPages (shared pieces). The answers are `domain/FirstTrack.kt` |
 | Tour | HomeTour + TourSpots |
 | Saved sūrahs | OfflineRecitations (the screen); `audio/`: RecitationDownloads (the list), RecitationDownloadService, SurahDownload (one sūrah), SavedRecitations (the files), RecitationSizes |

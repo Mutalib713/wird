@@ -54,6 +54,11 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
+
+        // Where open questions go (api/ask.mjs). Empty means the app has no such feature: nothing on
+        // screen offers it and nothing is sent. Set it with -Pwird.askUrl=https://... or in
+        // gradle.properties once Mutalib has put the key on Vercel and said yes. PLAN task 27.
+        buildConfigField("String", "ASK_URL", "\"${providers.gradleProperty("wird.askUrl").getOrElse("")}\"")
     }
 
     buildTypes {
@@ -93,6 +98,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {

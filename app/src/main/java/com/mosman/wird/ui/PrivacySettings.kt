@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.mosman.wird.data.AskGemini
 import com.mosman.wird.data.DataOnDevice
 import com.mosman.wird.domain.PrivacyPledge
 import com.mosman.wird.ui.theme.clayCard
@@ -48,6 +49,8 @@ internal fun PrivacySettings(
     onOpenDialog: (SettingsDialog) -> Unit,
     onBack: () -> Unit,
     versionName: String,
+    asksGemini: Boolean,
+    onAskGemini: (Boolean) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         SettingsSubTopBar(
@@ -75,6 +78,15 @@ internal fun PrivacySettings(
                         title = "Clear audio recordings",
                         subtitle = "Free up ${megabytes(onDevice?.recordingBytes ?: 0)} · Keep text records",
                         onClick = onDeleteRecordings,
+                    )
+                }
+
+                if (AskGemini.isBuiltIn) {
+                    ClaySettingRow(
+                        title = "Ask Gemini",
+                        subtitle = if (asksGemini) "On. Open questions go to Google" else "Off. Nothing you type is sent",
+                        onClick = { onAskGemini(!asksGemini) },
+                        trailing = { ClaySwitch(checked = asksGemini, onCheckedChange = onAskGemini) },
                     )
                 }
 
@@ -186,7 +198,7 @@ internal fun PrivacyPledgeDialog(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        PrivacyPledge.ITEMS.forEach { item ->
+                        (PrivacyPledge.ITEMS + listOfNotNull(PrivacyPledge.OPEN_QUESTIONS.takeIf { AskGemini.isBuiltIn })).forEach { item ->
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()

@@ -38,6 +38,7 @@ import com.mosman.wird.domain.StartBy
 import com.mosman.wird.domain.SurahIndex
 import com.mosman.wird.ui.SurahJumpSheet
 import com.mosman.wird.ui.WirdIcons
+import com.mosman.wird.ui.hairlineCard
 import com.mosman.wird.ui.theme.LocalWirdColors
 
 /** An-Nās, An-Naba', Al-Fātiḥah, Al-Kahf and Yā-Sīn: where people most often begin. */
@@ -153,7 +154,7 @@ private fun QuickPicks(chosen: Int?, onPick: (Int) -> Unit) {
 
 @Composable
 private fun StartResult(page: Int, verse: String) {
-    Column(Modifier.fillMaxWidth().padding(top = 16.dp).firstRunCard().padding(horizontal = 16.dp, vertical = 14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp).hairlineCard().padding(horizontal = 16.dp, vertical = 14.dp)) {
         SmallText("You'll start on page $page")
         Text(verse, Modifier.padding(top = 2.dp), LocalWirdColors.current.ink, fontSize = 15.sp, lineHeight = 21.sp)
     }

@@ -2962,6 +2962,14 @@ fingerprints together, in `audio/Recogniser.kt`.
   project he already deploys, so one account and a deploy on every push. Not Cloudflare.
 - Sacred Rule 2 holds: the model points to verses and hadith; the app shows the verse from its own
   bundled text and drops references that don't exist.
+- **Built on 24 December 2026, switched off** until he has decided and made the key
+  (`docs/GEMINI-SETUP.md`). What the build found, from Google's terms and docs read that day:
+  - ⚠ Google forbids using Gemini in an app "likely to be accessed by individuals under the age of 18".
+    The notice asks for a tick at "I'm 18 or older". Whether that is enough is **his decision, still open**.
+  - Free Gemini may not be offered in the EU, Norway, Iceland, Liechtenstein, Switzerland or the UK. The
+    server refuses questions from there.
+  - Every question is sent with `store: false`. Otherwise Google's free tier keeps it for a day.
+  - The plan's "low temperature" is not set: Google no longer supports it on current models.
 
 ## 5bj. The new look of the whole app — his decisions, 2026-10-07 (PLAN task 28)
 

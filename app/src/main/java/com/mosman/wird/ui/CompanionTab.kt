@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
+import com.mosman.wird.data.AskGemini
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.Turn
 import com.mosman.wird.ui.theme.LocalWirdColors
@@ -94,7 +95,7 @@ fun CompanionTab(
         SectionLabel("Suggested", Modifier.padding(horizontal = 4.dp, vertical = 6.dp))
         Suggestions(onAsk)
         Spacer(Modifier.height(16.dp))
-        OpenQuestionsNotice()
+        if (!AskGemini.isBuiltIn) OpenQuestionsNotice()
         Spacer(Modifier.height(20.dp))
         RecentHeader(onClear = if (lastAsked != null) ({ confirmingClear = true }) else null)
         if (lastAsked != null) {

@@ -1,6 +1,8 @@
 package com.mosman.wird.data
 
 import android.util.Log
+import com.mosman.wird.domain.AskReply
+import com.mosman.wird.domain.Sources
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.Turn
 import org.json.JSONArray
@@ -32,10 +34,15 @@ class ConversationStore(private val filesDir: File, val trackId: String? = null)
     fun all(): List<Turn> = read()
 
     /** Append a line and trim the front. Returns the conversation as it now stands. */
-    fun say(who: Speaker, text: String, at: LocalDateTime = LocalDateTime.now()): List<Turn> {
+    fun say(
+        who: Speaker,
+        text: String,
+        at: LocalDateTime = LocalDateTime.now(),
+        sources: Sources? = null,
+    ): List<Turn> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return read()
-        val next = (read() + Turn(who, trimmed, at)).takeLast(MAX_TURNS)
+        val next = (read() + Turn(who, trimmed, at, sources)).takeLast(MAX_TURNS)
         write(next)
         return next
     }
@@ -59,6 +66,7 @@ class ConversationStore(private val filesDir: File, val trackId: String? = null)
                             who = Speaker.valueOf(o.getString("who")),
                             text = o.getString("text"),
                             at = LocalDateTime.parse(o.getString("at")),
+                            sources = o.optJSONObject("sources")?.let(::readSources),
                         )
                     )
                 }
@@ -80,10 +88,30 @@ class ConversationStore(private val filesDir: File, val trackId: String? = null)
                     .put("who", t.who.name)
                     .put("text", t.text)
                     .put("at", t.at.toString())
+                    .putOpt("sources", t.sources?.let(::writeSources))
             )
         }
         runCatching { SafeFile.writeText(file, arr.toString(2)) }
             .onFailure { Log.w(TAG, "couldn't write chat.json", it) }
+    }
+
+    private fun writeSources(sources: Sources) = JSONObject()
+        .put("verses", JSONArray(sources.verses.map { (surah, ayah) -> "$surah:$ayah" }))
+        .put("hadith", JSONArray(sources.hadith.map { JSONObject().put("name", it.name).put("url", it.url) }))
+
+    private fun readSources(o: JSONObject): Sources {
+        val verses = o.getJSONArray("verses")
+        val hadith = o.getJSONArray("hadith")
+        return Sources(
+            verses = (0 until verses.length()).map {
+                val (surah, ayah) = verses.getString(it).split(":")
+                surah.toInt() to ayah.toInt()
+            },
+            hadith = (0 until hadith.length()).map {
+                val one = hadith.getJSONObject(it)
+                AskReply.Hadith(one.getString("name"), one.getString("url"))
+            },
+        )
     }
 
     private companion object {

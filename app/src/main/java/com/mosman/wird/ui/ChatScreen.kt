@@ -64,6 +64,7 @@ fun ChatScreen(
     onBack: () -> Unit,
     onOpenPortion: () -> Unit,
     onOpenVerse: (Pair<Int, Int>) -> Unit,
+    isAsking: Boolean = false,
 ) {
     val colors = LocalWirdColors.current
     var typed by remember { mutableStateOf("") }
@@ -78,7 +79,7 @@ fun ChatScreen(
         onSend(t)
     }
 
-    LaunchedEffect(turns.size) {
+    LaunchedEffect(turns.size, isAsking) {
         if (turns.isNotEmpty()) {
             listState.animateScrollToItem(turns.size)
         }
@@ -183,8 +184,10 @@ fun ChatScreen(
                         NewLookUserMessage(text = turn.text)
                     } else {
                         NewLookBotMessage(turn.text, onOpenPortion, onOpenVerse)
+                        turn.sources?.let { AnswerSources(it, onOpenVerse) }
                     }
                 }
+                if (isAsking) item { Text("Asking Gemini…", color = colors.ink2, fontSize = 14.sp) }
             }
         }
 

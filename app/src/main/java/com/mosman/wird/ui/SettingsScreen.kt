@@ -125,6 +125,8 @@ fun SettingsScreen(
     onUseLocation: () -> Unit,
     onPositionChanged: (Pair<Int, Int>?, Int) -> Unit = { _, _ -> },
     onLifeSpacesChanged: () -> Unit = {},
+    asksGemini: Boolean = false,
+    onAskGemini: (Boolean) -> Unit = {},
     onToolkitTour: () -> Unit = {},
     initialDialog: SettingsDialog? = null,
     initialSubScreen: SettingsSubScreen = SettingsSubScreen.MAIN,
@@ -281,6 +283,8 @@ fun SettingsScreen(
                 onOpenDialog = { activeDialog = it },
                 onBack = { subScreen = SettingsSubScreen.MAIN },
                 versionName = versionName,
+                asksGemini = asksGemini,
+                onAskGemini = onAskGemini,
             )
 
             // ================================================================

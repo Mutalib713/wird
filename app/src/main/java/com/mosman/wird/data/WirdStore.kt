@@ -386,6 +386,14 @@ class WirdStore(
         set(value) = prefs.edit { putBoolean(KEY_SEEN_TOOLKIT_TOUR, value) }
 
     /**
+     * This phone's random id for open questions, and the switch for them: null means off.
+     * Turning it on again makes a new one, so nothing links the two.
+     */
+    var askGeminiId: String?
+        get() = prefs.getString(KEY_ASK_GEMINI_ID, null)
+        set(value) = prefs.edit { if (value == null) remove(KEY_ASK_GEMINI_ID) else putString(KEY_ASK_GEMINI_ID, value) }
+
+    /**
      * True from the end of setup until the app has asked for notifications and a rough location.
      *
      * Setup doesn't ask. It says Android will ask after the first finished day, once the reader has
@@ -900,6 +908,7 @@ class WirdStore(
         const val KEY_ACTIVE_TRACK_ID = "active_track_id"
         const val KEY_TRACK_SCHEDULE_MODE = "track_schedule_mode"
         const val KEY_SEEN_TOOLKIT_TOUR = "seen_toolkit_tour"
+        const val KEY_ASK_GEMINI_ID = "ask_gemini_id"
         const val KEY_REMINDER_PERMISSIONS_DUE = "reminder_permissions_due"
         const val KEY_SET_UP = "set_up"
         const val KEY_RECORDS_V3 = "records_one_copy_v3"

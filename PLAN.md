@@ -753,7 +753,10 @@ question is not *which engine* but *whether the companion earns one at all* — 
   - Also 2026-10-07, his decision: Gumi's Hausa shows Ƙ, Ɗ and Ɓ where Quran.com's file has `¡`,
     `¦` and `¥` (PROFILE § 5z), so "kiyama" now finds Rãnar Ƙiyãma.
 
-- [ ] **27. The Gemini research assistant** — planned 2026-10-04, **next after task 26**
+- [ ] **27. The Gemini research assistant** — planned 2026-10-04, **built 24 December 2026, switched off**
+  *Status:* the server (`api/`) and the app's side are written and tested with a pretend Gemini. A normal
+  build doesn't offer it. It waits on Mutalib: the decisions and the key steps in `docs/GEMINI-SETUP.md`.
+  Not one question has gone to the real Gemini yet, so nothing is known about how good its answers are.
   The Companion answers questions about the Qur'an with the verses, hadith and links behind the
   answer, so the reader can check it (PROFILE § 5be). Plan changes stay on the rules: they work
   offline and instantly.

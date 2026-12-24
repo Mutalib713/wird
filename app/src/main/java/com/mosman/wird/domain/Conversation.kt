@@ -18,6 +18,8 @@ data class Turn(
     val who: Speaker,
     val text: String,
     val at: LocalDateTime,
+    /** Set on an answer from Gemini, and null on everything the app says itself. */
+    val sources: Sources? = null,
 )
 
 /**

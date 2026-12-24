@@ -1,4 +1,4 @@
-# Wird check — lint + unit tests.
+# Wird check — lint + unit tests, for the app and for the small server in api/.
 # Must pass before any build goes out. See PROFILE.md section 12.
 
 $ErrorActionPreference = 'Continue'
@@ -20,6 +20,13 @@ if (-not $env:JAVA_HOME) {
 
 Write-Host 'Wird check: lint + unit tests' -ForegroundColor Cyan
 Write-Host "JAVA_HOME: $env:JAVA_HOME"
+
+# The server's tests take a second, so they go first.
+node --test "api/_lib/*.test.mjs"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host 'check: FAIL - the server tests in api/_lib' -ForegroundColor Red
+    exit 1
+}
 
 & .\gradlew.bat lint testDebugUnitTest
 $code = $LASTEXITCODE

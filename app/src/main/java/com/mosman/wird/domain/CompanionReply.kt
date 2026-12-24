@@ -122,6 +122,16 @@ fun replyFor(
     }
 }
 
+private val ABOUT_THE_APP =
+    Regex("\\b(?:remind\\w*|notif\\w*|alarms?|streaks?|tracks?|settings?|my (?:plan|portion|page|wird))\\b", RegexOption.IGNORE_CASE)
+
+/**
+ * Whether a sentence may go to Gemini: a question the app understood no part of, and that isn't about the
+ * app itself. "Can you move my reminder?" said in a way the rules miss still never leaves the phone.
+ */
+fun isForGemini(said: String, actions: List<CompanionAction>): Boolean =
+    actions.all { it is CompanionAction.NotUnderstood } && isOpenQuestion(said) && !ABOUT_THE_APP.containsMatchIn(said)
+
 /** "Why is Al-Kahf important?" was understood as a question, so "I didn't catch that" is wrong. */
 private fun isOpenQuestion(said: String): Boolean =
     said.trim().endsWith("?") || Regex("^(?:what|why|who|how|when|where)\\b", RegexOption.IGNORE_CASE).containsMatchIn(said.trim())

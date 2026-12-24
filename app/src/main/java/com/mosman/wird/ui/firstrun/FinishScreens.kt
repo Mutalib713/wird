@@ -25,6 +25,7 @@ import com.mosman.wird.domain.FirstTrack
 import com.mosman.wird.ui.PlainButton
 import com.mosman.wird.ui.PrimaryButton
 import com.mosman.wird.ui.WirdIcons
+import com.mosman.wird.ui.hairlineCard
 import com.mosman.wird.ui.theme.LocalWirdColors
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -86,7 +87,7 @@ internal fun ReadyToStartScreen(answers: FirstTrack, micAllowed: Boolean?, onHom
                 textAlign = TextAlign.Center,
             )
         }
-        Column(Modifier.padding(top = 20.dp).firstRunCard(RoundedCornerShape(18.dp))) {
+        Column(Modifier.padding(top = 20.dp).hairlineCard(RoundedCornerShape(18.dp))) {
             AnswerRow(WirdIcons.Quran, "Track", "${answers.trackName} · ${answers.type.label}")
             RowRule()
             AnswerRow(WirdIcons.Calendar, "Days", answers.daysLabel())

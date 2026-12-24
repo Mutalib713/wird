@@ -1,0 +1,15 @@
+{
+  "answered": {
+    "answer": "Ayat al-Kursi says that nothing tires God and nothing is hidden from Him.",
+    "verses": ["2:255"],
+    "hadith": [{ "name": "Sahih al-Bukhari 1", "url": "https://sunnah.com/bukhari:1" }],
+    "outOfScope": false,
+    "left": 19
+  },
+  "limit": { "problem": "limit" },
+  "full": { "problem": "full" },
+  "busy": { "problem": "busy" },
+  "region": { "problem": "region" },
+  "off": { "problem": "off" },
+  "bad_question": { "problem": "bad_question" }
+}

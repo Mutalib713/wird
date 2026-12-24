@@ -33,7 +33,10 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosman.wird.data.ArabicText
+import com.mosman.wird.data.AskGemini
+import com.mosman.wird.ui.CardShape
 import com.mosman.wird.ui.WirdIcons
+import com.mosman.wird.ui.hairlineCard
 import com.mosman.wird.ui.theme.LocalWirdColors
 
 /*
@@ -124,7 +127,7 @@ private fun PageSample(modifier: Modifier) {
         value = ArabicText(context).wordsOn(SAMPLE_PAGE).filter { it.first in SAMPLE_VERSES }.joinToString(" ") { it.second }
     }
     val shape = RoundedCornerShape(18.dp)
-    Column(modifier.fillMaxWidth().clip(shape).firstRunCard(shape)) {
+    Column(modifier.fillMaxWidth().clip(shape).hairlineCard(shape)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text("Al-Baqarah", color = colors.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             SmallText("Page $SAMPLE_PAGE · Juz' 1")
@@ -175,14 +178,18 @@ internal fun CompanionIntro(onNext: () -> Unit, onSkip: () -> Unit) = IntroPage(
         Bubble("What does Ayat al-Kursi mean?", mine = true)
         Bubble("Ayat al-Kursi is verse 255 of Al-Baqarah.", source = "Shown from the app's own text, with Saheeh International's translation")
     }
-    ComingNext("Open questions about the Qur'an, answered with the verses behind them. These will need the internet.")
+    if (AskGemini.isBuiltIn) {
+        NoteRow(WirdIcons.Cloud, "Open questions go to Google's Gemini. That needs the internet, and your yes the first time.")
+    } else {
+        ComingNext("Open questions about the Qur'an, answered with the verses behind them. These will need the internet.")
+    }
 }
 
 @Composable
 private fun Bubble(text: String, mine: Boolean = false, source: String? = null) {
     val colors = LocalWirdColors.current
     val shape = if (mine) RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp) else RoundedCornerShape(6.dp, 18.dp, 18.dp, 18.dp)
-    val ground = if (mine) Modifier.background(colors.action, shape) else Modifier.firstRunCard(shape)
+    val ground = if (mine) Modifier.background(colors.action, shape) else Modifier.hairlineCard(shape)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         Column(Modifier.widthIn(max = 290.dp).then(ground).padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(text, color = if (mine) colors.onAction else colors.ink, fontSize = 14.sp, lineHeight = 20.sp)

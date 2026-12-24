@@ -27,6 +27,7 @@ import com.mosman.wird.data.TrackDay
 import com.mosman.wird.data.WirdStore
 import com.mosman.wird.domain.CompanionAction
 import com.mosman.wird.domain.CompanionBrain
+import com.mosman.wird.domain.isForGemini
 import com.mosman.wird.domain.replyForAll
 import com.mosman.wird.domain.surahs
 import com.mosman.wird.mushaf.MushafDownloadService
@@ -53,6 +54,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import com.mosman.wird.data.ThemeMode
 import com.mosman.wird.data.ArabicText
+import com.mosman.wird.data.AskGemini
 import com.mosman.wird.data.TafsirRepository
 import com.mosman.wird.data.Translations
 import com.mosman.wird.domain.PageVerses
@@ -89,6 +91,8 @@ import com.mosman.wird.ui.YourWirdTab
 import com.mosman.wird.ui.WirdSegment
 import com.mosman.wird.ui.HomeTour
 import com.mosman.wird.ui.TourSpots
+import com.mosman.wird.ui.OpenQuestions
+import com.mosman.wird.ui.OpenQuestionsNoticeDialog
 import com.mosman.wird.ui.firstrun.FirstRun
 import com.mosman.wird.ui.firstrun.FirstStop
 import com.mosman.wird.ui.TodayScreen
@@ -638,6 +642,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val openQuestions = remember(chat) {
+                OpenQuestions(store, widgetScope) { text, sources -> turns = chat.say(Speaker.WIRD, text, sources = sources) }
+            }
+
             /**
              * One sentence in, everything that follows out.
              *
@@ -684,6 +692,8 @@ class MainActivity : ComponentActivity() {
                     defaultSurah = curSurah,
                     defaultAyah = curAyah,
                 )
+
+                if (AskGemini.isBuiltIn && isForGemini(t, actions)) return openQuestions.ask(t)
 
                 val isPortionDone = (trackDoneMethod != null || isTrackDoneToday)
 
@@ -819,6 +829,7 @@ class MainActivity : ComponentActivity() {
             }
 
             WirdTheme(mode = theme) {
+                OpenQuestionsNoticeDialog(openQuestions)
                 // Setup sits outside the tabs on purpose: there is nowhere else to be
                 // until it is finished, and a tab bar during setup is four ways to
                 // abandon the one thing being asked.
@@ -847,6 +858,7 @@ class MainActivity : ComponentActivity() {
                             onPage = true
                             onChat = false
                         },
+                        isAsking = openQuestions.isAsking,
                     )
                 } else if (screen == Screen.SETUP) {
                     FirstRun { answers, name, goTo ->
@@ -1278,6 +1290,8 @@ class MainActivity : ComponentActivity() {
                         },
                         // Its days, its reminder or the track itself may have changed.
                         onLifeSpacesChanged = { refresh(); reArm() },
+                        asksGemini = openQuestions.installId != null,
+                        onAskGemini = { on -> if (on) openQuestions.openNotice() else openQuestions.turnOff() },
                         onToolkitTour = {
                             store.hasSeenToolkitTour = false
                             showToolkitTour = true

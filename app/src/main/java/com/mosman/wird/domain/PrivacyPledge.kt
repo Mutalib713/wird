@@ -41,8 +41,14 @@ object PrivacyPledge {
         ),
         PledgeItem(
             title = "Audio recitations are direct & private",
-            description = "Imam recitations stream directly from Quran.com or can be saved locally for full offline listening. No intermediary proxy inspects what you listen to.",
+            description = "Recitations come straight from Quran.com or EveryAyah.com, or from what you saved on this phone. Wird has nothing in between that could see what you listen to.",
         ),
+    )
+
+    /** Shown as well in builds that can ask Gemini. Those questions are the one thing that leaves the phone. */
+    val OPEN_QUESTIONS = PledgeItem(
+        title = "Open questions, only if you turn them on",
+        description = "They go through Wird's small server to Google's Gemini. Google may use them to improve its products, and people there may read them. The server keeps a count for a random number, never the question. Turn this off here, in Data & Privacy, at any time.",
     )
 
     /**

@@ -279,14 +279,13 @@ private fun SurahRow(surah: Surah, offline: OfflineRecitations, modifier: Modifi
                     )
                 }
             }
+            // Stopped halfway: the part already here can go too.
+            val stopped = here != null && !queued && live == null && !offline.isWhole(surah)
+            if (stopped) RowButton(WirdIcons.Trash, "Remove ${surah.name}") { offline.askToRemove(surah) }
             when {
                 queued || live != null -> RowButton(WirdIcons.Close, "Stop saving ${surah.name}") { offline.stop(surah) }
                 offline.isWhole(surah) -> RowButton(WirdIcons.Trash, "Remove ${surah.name}") { offline.askToRemove(surah) }
-                else -> {
-                    // Stopped halfway: the part already here can go too.
-                    if (here != null) RowButton(WirdIcons.Trash, "Remove ${surah.name}") { offline.askToRemove(surah) }
-                    RowButton(WirdIcons.Download, "Save ${surah.name}") { offline.save(listOf(surah)) }
-                }
+                else -> RowButton(WirdIcons.Download, "Save ${surah.name}") { offline.save(listOf(surah)) }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(colors.rule))

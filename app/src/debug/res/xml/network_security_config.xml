@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    10.0.2.2 is what the Android emulator calls the computer it runs on. Only that address may be reached
+    without encryption, so open questions can be tried against a pretend server. Everything else stays https.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

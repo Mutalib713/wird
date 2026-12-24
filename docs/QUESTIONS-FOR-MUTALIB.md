@@ -7,6 +7,11 @@ server runs on Vercel.
 
 ## Needs a decision
 
+- **Gemini and under-18s.** Google's terms forbid using Gemini in an app that under-18s are likely to use.
+  The notice asks for a tick at "I'm 18 or older". Is that enough for Wird, or should Gemini stay off?
+- **Gemini, the rest.** Hadith with a warning, or verses only (a hadith number can't be checked)? Which
+  model, how many questions a day for everybody together, and English only or Hausa too? A "Report this
+  answer" button isn't built: where should reports go? Then the steps in docs/GEMINI-SETUP.md.
 - **Where "Use the defaults instead" starts.** The first-time screens now start it at An-Nās, page 604, as
   his design shows. The old setup started at An-Naba', page 582. Is An-Nās right?
 - **Al-Kahf every Friday.** An intro screen shows it as an example of a track, but the app can't do it yet: a

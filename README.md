@@ -85,7 +85,7 @@ Hear today's verses from Abu Bakr al-Shatri, Mishary Rashid Alafasy, Mahmoud Kha
 Abdul Basit Abdul Samad, at 64 kbps (about 1.1 MB a page) or 128 kbps (about 2.3 MB a page). Audio
 is downloaded once per page and plays offline after that. Listening never marks a day as done.
 
-To listen with no data at all, save whole sūrahs in Settings > Audio. Each row shows the size before
+To listen with no data at all, save whole sūrahs in Settings > Audio & Downloads. Each row shows the size before
 anything is downloaded, asks first on mobile data, and carries on where it stopped if the network drops.
 At 64 kbps the whole Qur'an is between 713 MB and 1.2 GB, depending on the voice. What you save stays until
 you remove it.
@@ -115,6 +115,11 @@ model.
   Dar-us-Salam) when you are online.
 - "how am I doing?", "where am I?", "open Al-Kahf".
 
+**Open questions** ("What does the Qur'an say about patience?") are built but switched off, so the app says
+it can't answer them yet. Once switched on, and only after you agree, they go through a small server
+(`api/`) to Google's Gemini. Gemini names the verses; the app shows them from its own text, never from
+Gemini. How to switch it on, and what it can't do: [docs/GEMINI-SETUP.md](docs/GEMINI-SETUP.md).
+
 ### Also
 
 A home-screen widget with today's portion, bookmarks and recently read pages, a history of every
@@ -123,7 +128,8 @@ can open on a computer.
 
 ## Privacy
 
-- No account, no email, no Wird server, and no analytics or advertising code.
+- No account, no email, and no analytics or advertising code. The app talks to no Wird server: the one in
+  `api/` is only for open questions, which are switched off.
 - Android backup is switched off for the app (`allowBackup="false"`), so recordings and notes don't
   copy themselves to Google Drive.
 - Your reading history, recordings, notes and settings are stored only on the phone, until you
