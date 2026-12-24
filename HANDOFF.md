@@ -105,7 +105,8 @@ app/src/main/java/com/mosman/wird/
 | Tracks | EditTrackDialog + TrackFields, TrackPositionPickerDialog, ManageTracksDialog |
 | Reminders | ReminderDialog, ReminderOptions |
 | First run | SetupScreen, ToolkitTour + TourSpots + TourArrow |
-| Not on screen | OldHomeCards, HomeMenu, AboutWirdDialog, AtmosphericHeader, FloatingIslandDock, SurahsTab (his decision, see docs/QUESTIONS-FOR-MUTALIB.md) |
+
+The earlier designs no screen showed any more were deleted on 2026-12-24 at his word. They are in Git at `7a1b66c`.
 
 Rules that matter live outside the screens, with tests: `data/TrackDay.kt` (finish and undo a day),
 `audio/ListenPress.kt`, `domain/PortionLabels.kt` (the reminder's words), `domain/VerseQuestion.kt`.

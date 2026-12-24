@@ -14,67 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.mosman.wird.domain.TrackType
 
 /**
- * Pure vector home/space glyph — strictly avoiding informal emojis in compliance with Design Studio rules.
- */
-@Composable
-fun LifeSpaceGlyph(
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier.size(16.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-
-        // House roof
-        val roof = Path().apply {
-            moveTo(w * 0.15f, h * 0.45f)
-            lineTo(w * 0.50f, h * 0.18f)
-            lineTo(w * 0.85f, h * 0.45f)
-        }
-        drawPath(roof, color = tint, style = stroke)
-
-        // House walls & floor
-        val walls = Path().apply {
-            moveTo(w * 0.25f, h * 0.45f)
-            lineTo(w * 0.25f, h * 0.82f)
-            lineTo(w * 0.75f, h * 0.82f)
-            lineTo(w * 0.75f, h * 0.45f)
-        }
-        drawPath(walls, color = tint, style = stroke)
-
-        // Door outline
-        val door = Path().apply {
-            moveTo(w * 0.42f, h * 0.82f)
-            lineTo(w * 0.42f, h * 0.60f)
-            lineTo(w * 0.58f, h * 0.60f)
-            lineTo(w * 0.58f, h * 0.82f)
-        }
-        drawPath(door, color = tint, style = stroke)
-    }
-}
-
-/**
- * Pure vector snowflake/dormant glyph indicating a frozen life space.
- */
-@Composable
-fun FreezeGlyph(
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier.size(14.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.4.dp.toPx(), cap = StrokeCap.Round)
-
-        // 3 intersecting lines
-        drawLine(tint, Offset(w * 0.5f, h * 0.15f), Offset(w * 0.5f, h * 0.85f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.2f, h * 0.32f), Offset(w * 0.8f, h * 0.68f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.2f, h * 0.68f), Offset(w * 0.8f, h * 0.32f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-    }
-}
-
-/**
  * Vector icon for TrackType (Ḥifẓ, Tilāwah, Murāja'ah).
  */
 @Composable
@@ -134,53 +73,6 @@ fun TrackTypeGlyph(
                 drawPath(arrow, color = tint, style = stroke)
             }
         }
-    }
-}
-
-/**
- * Vector indicator for automatic scheduling vs manual.
- */
-@Composable
-fun AutoScheduleGlyph(
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier.size(13.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
-
-        drawCircle(
-            color = tint,
-            radius = w * 0.38f,
-            center = Offset(w * 0.5f, h * 0.5f),
-            style = stroke,
-        )
-        // Clock hands
-        drawLine(tint, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.5f, h * 0.26f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        drawLine(tint, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.68f, h * 0.5f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-    }
-}
-
-/**
- * Vector indicator for manual track scheduling.
- */
-@Composable
-fun ManualScheduleGlyph(
-    tint: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier.size(13.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round)
-
-        // Hand sliders / tuning glyph
-        drawLine(tint, Offset(w * 0.18f, h * 0.35f), Offset(w * 0.82f, h * 0.35f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        drawCircle(tint, radius = 2.dp.toPx(), center = Offset(w * 0.38f, h * 0.35f))
-
-        drawLine(tint, Offset(w * 0.18f, h * 0.68f), Offset(w * 0.82f, h * 0.68f), strokeWidth = stroke.width, cap = StrokeCap.Round)
-        drawCircle(tint, radius = 2.dp.toPx(), center = Offset(w * 0.64f, h * 0.68f))
     }
 }
 

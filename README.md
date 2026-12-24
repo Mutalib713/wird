@@ -175,5 +175,5 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
   run with [whisper.cpp](https://github.com/ggerganov/whisper.cpp).
 - **Recitations:** Abu Bakr al-Shatri, Mishary Rashid Alafasy, Mahmoud Khalil al-Husary and Abdul
   Basit Abdul Samad, from [everyayah.com](https://everyayah.com) and the Quran.com audio CDN.
-- **Icons:** Google Material Icons (Apache-2.0) and Font Awesome Free (CC BY 4.0): the Qur'an
-  book, flame, sun and repeat icons.
+- **Icons:** Google Material Icons (Apache-2.0) and Font Awesome Free (CC BY 4.0): the
+  repeat icon.

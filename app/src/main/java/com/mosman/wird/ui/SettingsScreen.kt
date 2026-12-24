@@ -82,7 +82,7 @@ enum class SettingsDialog {
  * Settings screen.
  *
  * Designed in tactile claymorphism with:
- * - Direct Sūrah reading position selector matching SurahsTab styling.
+ * - Direct Sūrah reading position selector.
  * - Dedicated Audio Manager subscreen for imam reciter selection and 114 Sūrah voice downloads.
  * - Separate Recitation checker model row with popup dialog for the on-device AI speech listener.
  * - Battery optimization row with explanation dialog and one-tap jump to app settings.

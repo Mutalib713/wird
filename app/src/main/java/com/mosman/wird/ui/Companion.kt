@@ -25,7 +25,6 @@ import com.mosman.wird.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Icon
@@ -54,12 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mosman.wird.domain.Assignment
-import com.mosman.wird.domain.Method
-import com.mosman.wird.domain.Progress
 import com.mosman.wird.domain.Speaker
 import com.mosman.wird.domain.Turn
-import com.mosman.wird.domain.surahs
 import com.mosman.wird.ui.theme.LocalWirdColors
 import com.mosman.wird.ui.theme.clayCard
 import com.mosman.wird.ui.theme.clayPill
@@ -67,303 +62,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-
-/**
- * Option A: Habit Clarity Card + Reflection Capsule Doorway.
- *
- * Featured prominently on the Homepage.
- * Direct habit buttons on top (Yes I recited it, Remind 1 hr, Not today),
- * anchored by an attached reflection capsule that opens the full Conversational AI Chat Box.
- */
-@Composable
-fun HomeHabitClarityCard(
-    assignment: Assignment,
-    doneMethod: Method?,
-    progress: Progress?,
-    turns: List<Turn>,
-    onMarkRead: () -> Unit,
-    onRemindInHour: () -> Unit,
-    onNotToday: () -> Unit,
-    onOpenChat: () -> Unit,
-    modifier: Modifier = Modifier,
-    onOpenPortion: (() -> Unit)? = null,
-) {
-    val colors = LocalWirdColors.current
-    val isDark = colors.isDark
-    val gold = Color(0xFFC9A24B)
-
-    val cardBg = if (isDark) Color(0xFF111E18) else Color(0xFFFFFFFF)
-    val highlight = if (isDark) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.95f)
-    val shadow = if (isDark) Color.Black.copy(alpha = 0.6f) else Color(0xFF8C7D6B).copy(alpha = 0.28f)
-
-    val surah = assignment.surahs.firstOrNull()
-    val surahName = surah?.name ?: "Portion"
-    val pageNumber = assignment.startPage
-    val streak = progress?.currentStreak ?: 0
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clayCard(
-                shape = RoundedCornerShape(24.dp),
-                backgroundColor = cardBg,
-                highlightColor = highlight,
-                shadowColor = shadow,
-                elevation = 7.dp,
-                strokeWidth = 1.5.dp,
-            )
-            .padding(18.dp),
-    ) {
-        // 1. Top tag row + live streak badge
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = if (doneMethod == null) "TODAY'S CHECK-IN" else "TODAY'S CHECK-IN · COMPLETED",
-                color = if (isDark) Color(0xFF8ED676) else Color(0xFF245847),
-                style = TextStyle(fontSize = 11.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.ExtraBold),
-            )
-
-            // Streak badge (Matches YOUR JOURNEY flame)
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(gold.copy(alpha = 0.15f))
-                    .border(0.8.dp, gold.copy(alpha = 0.35f), CircleShape)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = if (streak > 0) "🔥 $streak Day Streak" else "🔥 Start Streak",
-                    color = if (isDark) Color(0xFFF0D590) else Color(0xFF8A6418),
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                )
-            }
-        }
-
-        Spacer(Modifier.height(12.dp))
-
-        if (doneMethod == null) {
-            // Question
-            Text(
-                text = "Have you completed your portion of $surahName (Page $pageNumber) today?",
-                color = colors.textPrimary,
-                style = TextStyle(fontSize = 15.5.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp),
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            // Primary Action Button: "I've read it"
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clayCard(
-                        shape = RoundedCornerShape(14.dp),
-                        backgroundColor = Color(0xFF245847),
-                        highlightColor = Color.White.copy(alpha = 0.25f),
-                        shadowColor = Color.Black.copy(alpha = 0.4f),
-                        elevation = 4.dp,
-                    )
-                    .clickable(onClick = onMarkRead)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Check,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "I've read it",
-                        color = Color.White,
-                        style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // Sub-actions row (2 equal columns)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                // Remind 1 hr
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clayCard(
-                            shape = RoundedCornerShape(12.dp),
-                            backgroundColor = if (isDark) Color(0xFF172A21) else Color(0xFFF4EFE4),
-                            highlightColor = Color.White.copy(alpha = if (isDark) 0.12f else 0.85f),
-                            shadowColor = if (isDark) Color.Black.copy(alpha = 0.35f) else Color(0xFF8C7D6B).copy(alpha = 0.14f),
-                            elevation = 2.dp,
-                        )
-                        .clickable(onClick = onRemindInHour)
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    ClockVectorIcon(tint = if (isDark) Color(0xFF8ED676) else Color(0xFF245847), modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Remind 1 hr",
-                        color = colors.textPrimary,
-                        style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                    )
-                }
-
-                // Not today
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clayCard(
-                            shape = RoundedCornerShape(12.dp),
-                            backgroundColor = if (isDark) Color(0xFF221A1A) else Color(0xFFFAF3F3),
-                            highlightColor = Color.White.copy(alpha = if (isDark) 0.1f else 0.8f),
-                            shadowColor = if (isDark) Color.Black.copy(alpha = 0.35f) else Color(0xFF9E7E7E).copy(alpha = 0.15f),
-                            elevation = 2.dp,
-                        )
-                        .clickable(onClick = onNotToday)
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = null,
-                        tint = if (isDark) Color(0xFFE29F9F) else Color(0xFF9C4A4A),
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Not today",
-                        color = colors.textPrimary,
-                        style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
-                    )
-                }
-            }
-        } else {
-            // Celebratory Completed State
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF245847)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Alhamdulillah! Portion complete.",
-                        color = colors.textPrimary,
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                    )
-                    Text(
-                        text = if (doneMethod == Method.RECITED) "Recited aloud · Streak protected" else "Marked as read · Streak protected",
-                        color = colors.textSecondary,
-                        style = TextStyle(fontSize = 12.sp),
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        // Attached Reflection Capsule Doorway (Option A)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(if (isDark) Color(0xFF14271E) else Color(0xFFF1EDE1))
-                .border(
-                    width = 1.dp,
-                    color = if (isDark) Color(0xFF7EBB6A).copy(alpha = 0.2f) else Color(0xFF245847).copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(14.dp),
-                )
-                .clickable(onClick = onOpenChat)
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (isDark) Color(0xFF1E3A2E) else Color(0xFFDEE9E1)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CompanionChatVectorIcon(
-                        tint = if (isDark) Color(0xFF8ED676) else Color(0xFF245847),
-                        modifier = Modifier.size(17.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Wird Companion",
-                        color = colors.textPrimary,
-                        style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
-                    )
-                    val preview = turns.lastOrNull { it.who == Speaker.WIRD }?.text
-                        ?: "Reflect on today's portion or ask questions"
-                    Text(
-                        text = preview,
-                        color = colors.textSecondary,
-                        style = TextStyle(fontSize = 11.sp),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Color(0xFF245847))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = "Open Chat",
-                    color = Color.White,
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                )
-                ChevronRightVectorIcon(tint = Color.White, modifier = Modifier.size(10.dp))
-            }
-        }
-    }
-}
 
 /**
  * Today's Check-in / Companion Chatbot (Compact/Legacy fallback).
@@ -1147,17 +845,6 @@ fun CompanionChatVectorIcon(tint: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Vector plus icon matching Sacred Rule 6. */
-@Composable
-fun PlusVectorIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(14.dp)) {
-        val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-        val pad = size.width * 0.18f
-        drawLine(color = tint, start = Offset(pad, size.height / 2), end = Offset(size.width - pad, size.height / 2), strokeWidth = stroke.width, cap = stroke.cap)
-        drawLine(color = tint, start = Offset(size.width / 2, pad), end = Offset(size.width / 2, size.height - pad), strokeWidth = stroke.width, cap = stroke.cap)
-    }
-}
-
 /** Vector send arrow icon matching Sacred Rule 6. */
 @Composable
 fun SendVectorIcon(tint: Color, modifier: Modifier = Modifier) {
@@ -1196,22 +883,6 @@ fun MicVectorIcon(tint: Color, modifier: Modifier = Modifier) {
         drawPath(arcPath, color = tint, style = stroke)
         drawLine(color = tint, start = Offset(w * 0.50f, h * 0.72f), end = Offset(w * 0.50f, h * 0.90f), strokeWidth = stroke.width, cap = stroke.cap)
         drawLine(color = tint, start = Offset(w * 0.35f, h * 0.90f), end = Offset(w * 0.65f, h * 0.90f), strokeWidth = stroke.width, cap = stroke.cap)
-    }
-}
-
-/** Vector right chevron matching Sacred Rule 6. */
-@Composable
-fun ChevronRightVectorIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(12.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round)
-        val path = Path().apply {
-            moveTo(w * 0.32f, h * 0.20f)
-            lineTo(w * 0.68f, h * 0.50f)
-            lineTo(w * 0.32f, h * 0.80f)
-        }
-        drawPath(path, color = tint, style = stroke)
     }
 }
 
@@ -1254,4 +925,3 @@ fun CompanionBookVectorIcon(tint: Color, modifier: Modifier = Modifier) {
         drawLine(tint, Offset(w * 0.5f, h * 0.32f), Offset(w * 0.5f, h * 0.86f), stroke.width, stroke.cap)
     }
 }
-

@@ -23,10 +23,9 @@ server runs on Vercel.
 - **Task 23, WhatsApp for himself.** Needs his Meta developer console setup. ⚠ Never link his
   personal number to an unofficial gateway.
 
-- **Earlier designs still in the code.** About 3,400 lines draw things no screen shows any more: the old
-  Home cards (`ui/OldHomeCards.kt`), `AtmosphericHeader.kt`, `FloatingIslandDock.kt`, `SurahsTab.kt`, the
-  old About pop-up and overflow menu, and `PaletteTokens`. Delete them, or keep them for reference? Git
-  history keeps them either way.
+- **The percentage on a track's overview** (Wird tab). On 19 August he asked for the percentage to finish
+  the *sūrah*, because starting at page 442 read 73% on day one (PROFILE § 5au). The new look's card shows
+  the whole Qur'an again. Go back to the sūrah, or keep it as the new look has it?
 - **Faint icons in dark mode.** The green icons in round circles (Home, Qur'an, Settings, Wird) are
   `#397150` on `#1E483A`, a contrast of 1.8 to 1; 3 to 1 is the usual minimum for icons. Two colours already
   in the palette would do: the soft grey-green `#8FA597` (3.9 to 1) or the light ink `#E4E9E5` (8.4 to 1).

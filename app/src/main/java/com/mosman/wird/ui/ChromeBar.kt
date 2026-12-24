@@ -1,32 +1,44 @@
 package com.mosman.wird.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Surface
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -35,24 +47,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import com.mosman.wird.audio.AudioState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mosman.wird.audio.AudioState
 import com.mosman.wird.domain.Mushaf
 import com.mosman.wird.domain.Surah
 import com.mosman.wird.ui.theme.LocalWirdColors
@@ -420,45 +419,39 @@ private fun audioLine(audio: AudioState): String? = when (audio) {
     is AudioState.Failed -> audio.reason
 }
 
+/** The bookmark ribbon: an outline, or [filled] when the page is bookmarked. */
 @Composable
-private fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
-    val colors = LocalWirdColors.current
-    IconButton(
-        onClick = onClick,
-        modifier = Modifier.defaultMinSize(minWidth = Scale.minTarget, minHeight = Scale.minTarget),
-    ) {
-        // The label is the screen-reader name. An icon with no name is a button nobody
-        // using TalkBack can identify.
-        Icon(imageVector = icon, contentDescription = label, tint = colors.onSurfaceRaised)
-    }
-}
-
-@Composable
-private fun BookmarkRibbonIcon(
-    filled: Boolean,
+private fun BookmarkGlyph(
     tint: Color,
     modifier: Modifier = Modifier,
+    filled: Boolean = false,
 ) {
-    androidx.compose.foundation.Canvas(modifier = modifier.size(22.dp)) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
         val path = Path().apply {
-            moveTo(size.width * 0.28f, size.height * 0.12f)
-            lineTo(size.width * 0.72f, size.height * 0.12f)
-            lineTo(size.width * 0.72f, size.height * 0.88f)
-            lineTo(size.width * 0.50f, size.height * 0.68f)
-            lineTo(size.width * 0.28f, size.height * 0.88f)
+            moveTo(w * 0.22f, h * 0.12f)
+            lineTo(w * 0.78f, h * 0.12f)
+            lineTo(w * 0.78f, h * 0.88f)
+            lineTo(w * 0.50f, h * 0.68f)
+            lineTo(w * 0.22f, h * 0.88f)
             close()
         }
         if (filled) {
-            drawPath(path, color = tint, style = Fill)
+            drawPath(
+                path = path,
+                color = tint,
+                style = Fill,
+            )
         } else {
             drawPath(
-                path,
+                path = path,
                 color = tint,
                 style = Stroke(
-                    width = 2.dp.toPx(),
+                    width = 1.8.dp.toPx(),
                     cap = StrokeCap.Round,
                     join = StrokeJoin.Round,
-                )
+                ),
             )
         }
     }
