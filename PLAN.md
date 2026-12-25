@@ -805,8 +805,7 @@ question is not *which engine* but *whether the companion earns one at all* — 
   *Status, 24 December 2026:* the four tabs and the redrawn main screens are on `main`, and the tour points
   at the new Home. The six-step tour and the first-time screens were built the same day (PROFILE § 5bl), and
   the lake replaced the mosque pictures (§ 5bm).
-  Found while testing it: at Android's biggest text size, Home's cards and the tab bar cut words off
-  ("Recite & Review", "Mark Done", "Companion"). Not new, not fixed yet.
+  Words that were cut off at Android's biggest text size are fixed on the four tabs (§ 5bn).
   Still to do: his check on the Pixel, and his answer on where the app and the mocks differ
   (docs/QUESTIONS-FOR-MUTALIB.md).
 

@@ -2,13 +2,17 @@ package com.mosman.wird.ui
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,7 @@ internal fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: ImageVector? = null,
     background: Color = LocalWirdColors.current.action,
     ink: Color = LocalWirdColors.current.onAction,
 ) {
@@ -37,15 +42,18 @@ internal fun PrimaryButton(
             disabledContainerColor = background.copy(alpha = 0.45f),
             disabledContentColor = ink.copy(alpha = 0.7f),
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp),
+        contentPadding = PaddingValues(horizontal = if (icon == null) 18.dp else 10.dp, vertical = 6.dp),
         modifier = modifier.heightIn(min = 48.dp),
-    ) { ButtonText(text) }
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+        ButtonText(text)
+    }
 }
 
 @Composable
-internal fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val colors = LocalWirdColors.current
-    PrimaryButton(text, onClick, modifier, background = colors.chip, ink = colors.ink)
+    PrimaryButton(text, onClick, modifier, icon = icon, background = colors.chip, ink = colors.ink)
 }
 
 @Composable

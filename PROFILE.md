@@ -3064,3 +3064,17 @@ light mode, then "A, Full moon" for dark mode, because dark should look like lig
 - **While the keyboard is open on the name screen, only the question and the main button stay.** Otherwise the
   greeting slid up behind the clock, and on a small phone the name box was out of sight.
 - Nothing below the picture on Home changed.
+
+## 5bn. Big text: boxes grow, words don't get cut — 25 December 2026
+
+At Android's biggest text size, words were cut off on Home, in the tab bar and on the other tabs. The boxes
+around them had a fixed height, so the words grew and the box didn't. He asked for it fixed.
+
+- **A box with words in it gets a smallest height, never a fixed one.** In code: `heightIn(min = 48.dp)`, not
+  `height(48.dp)`. At the normal text size nothing changes.
+- **When things no longer fit side by side, they move down.** The streak goes under "Today's Wird", and Home's
+  four shortcuts become two rows of two (above 1.3 times the normal text size).
+- **The four tab names stop growing at 1.3 times.** They share one line, and past that "Companion" breaks in two.
+  So someone who needs very big text gets big text everywhere except there.
+- **A single word that must stay whole shrinks to fit** (`ShrinkToFit.kt`), but never below its normal size.
+  The greeting on the lake is the exception: a long name may shrink from 34 to 20, as it already did.

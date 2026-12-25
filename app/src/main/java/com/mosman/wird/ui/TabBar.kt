@@ -10,9 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,59 +59,65 @@ fun WirdBottomBar(
         shadowElevation = 10.dp,
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WirdTab.entries.forEach { tab ->
-                val selected = tab == current
-                val icon = when (tab) {
-                    WirdTab.HOME -> WirdIcons.Home
-                    WirdTab.QURAN -> WirdIcons.Quran
-                    WirdTab.COMPANION -> WirdIcons.Chat
-                    WirdTab.WIRD -> WirdIcons.Leaf
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            when (tab) {
-                                WirdTab.QURAN -> Modifier.tourSpot(tourSpots, TourSpot.QURAN)
-                                WirdTab.COMPANION -> Modifier.tourSpot(tourSpots, TourSpot.COMPANION)
-                                else -> Modifier
-                            },
-                        )
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-                        .clickable { onPick(tab) },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Box(
+        // Four words share one line, so they stop growing at 1.3 times. Past that "Companion" breaks in two.
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                WirdTab.entries.forEach { tab ->
+                    val selected = tab == current
+                    val icon = when (tab) {
+                        WirdTab.HOME -> WirdIcons.Home
+                        WirdTab.QURAN -> WirdIcons.Quran
+                        WirdTab.COMPANION -> WirdIcons.Chat
+                        WirdTab.WIRD -> WirdIcons.Leaf
+                    }
+                    Column(
                         modifier = Modifier
-                            .size(width = 56.dp, height = 30.dp)
-                            .background(
-                                color = if (selected) colors.chip else Color.Transparent,
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
-                            ),
-                        contentAlignment = Alignment.Center,
+                            .weight(1f)
+                            .then(
+                                when (tab) {
+                                    WirdTab.QURAN -> Modifier.tourSpot(tourSpots, TourSpot.QURAN)
+                                    WirdTab.COMPANION -> Modifier.tourSpot(tourSpots, TourSpot.COMPANION)
+                                    else -> Modifier
+                                },
+                            )
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .clickable { onPick(tab) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = tab.label,
-                            tint = if (selected) colors.icon else colors.ink2,
-                            modifier = Modifier.size(20.dp),
+                        Box(
+                            modifier = Modifier
+                                .size(width = 56.dp, height = 30.dp)
+                                .background(
+                                    color = if (selected) colors.chip else Color.Transparent,
+                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = tab.label,
+                                tint = if (selected) colors.icon else colors.ink2,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = tab.label,
+                            color = if (selected) colors.ink else colors.ink2,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 4.dp),  // the rounded corner would clip it
                         )
                     }
-                    androidx.compose.foundation.layout.Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = tab.label,
-                        color = if (selected) colors.ink else colors.ink2,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    )
                 }
             }
         }

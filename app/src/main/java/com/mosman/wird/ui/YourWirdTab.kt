@@ -5,12 +5,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -111,7 +113,8 @@ fun YourWirdTab(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(IntrinsicSize.Min)
+                .heightIn(min = 50.dp)
                 .clip(RoundedCornerShape(25.dp))
                 .background(colors.chip)
                 .padding(4.dp),
@@ -271,7 +274,7 @@ private fun TracksSegment(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(colors.chip)
                 .clickable { onCreateTrack() },
@@ -322,10 +325,11 @@ private fun TracksSegment(
             Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column {
+                    // Takes what the percentage leaves, so a long line can't squeeze the figure into a column.
+                    Column(Modifier.weight(1f)) {
                         Text(
                             text = activeTrack.name,
                             fontSize = 16.sp,

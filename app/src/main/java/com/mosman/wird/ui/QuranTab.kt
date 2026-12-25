@@ -3,6 +3,7 @@ package com.mosman.wird.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -131,7 +132,7 @@ fun QuranTab(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                         .clip(RoundedCornerShape(26.dp))
                         .background(colors.card)
                         .clickable {
@@ -206,9 +207,10 @@ fun QuranTab(
                                 color = colors.ink2,
                             )
                         }
+                        Spacer(Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
-                                .height(42.dp)
+                                .heightIn(min = 42.dp)
                                 .clip(RoundedCornerShape(21.dp))
                                 .background(colors.action)
                                 .clickable { onOpenPage(lastReadPage) }
@@ -357,11 +359,10 @@ private fun QuickAccessTile(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         modifier = modifier
-            .height(84.dp)
             .clickable { onClick() },
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -381,7 +382,9 @@ private fun QuickAccessTile(
             Spacer(Modifier.height(6.dp))
             Text(
                 text = label,
-                fontSize = 12.sp,
+                autoSize = shrinkToFit(12.sp),
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 4.dp),
                 fontWeight = FontWeight.Medium,
                 color = colors.ink,
             )
@@ -594,7 +597,7 @@ private fun FilterChip(
     val colors = LocalWirdColors.current
     Box(
         modifier = Modifier
-            .height(36.dp)
+            .heightIn(min = 36.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(if (selected) colors.action else colors.chip)
             .clickable { onClick() }
@@ -811,7 +814,7 @@ private fun QuranSearchScreen(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(46.dp)
+                    .heightIn(min = 46.dp)
                     .clip(RoundedCornerShape(23.dp))
                     .background(colors.card)
                     .padding(horizontal = 14.dp),

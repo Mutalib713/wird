@@ -92,6 +92,7 @@ app/src/main/java/com/mosman/wird/
 | Screen | Files |
 |---|---|
 | Home | HomeScreen, HomeHeader, LakeHeader (the picture and greeting, shared with the name screen), HomeCards |
+| Every screen | WirdButtons (the buttons), TabBar, ShrinkToFit (for a word that must stay on one line) |
 | Reading page | TodayScreen, ChromeBar (top bar), AudioControls + PageListening (sound), DoneControl, TranslationDialog, ReadingPageDialogs |
 | Settings | SettingsScreen (which screen is open), SettingsMain, ReadingSettings, AudioSettings, NotificationSettings, PrivacySettings, SettingsRows (shared pieces), SettingsLabels |
 | Settings pop-ups | DailyTargetDialog, WeeklyScheduleDialog, PositionPicker, ReminderHelpDialogs |
