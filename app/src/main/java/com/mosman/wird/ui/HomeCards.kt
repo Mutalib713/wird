@@ -411,7 +411,11 @@ private fun JourneyFigure(
             }
             Text(
                 text = value,
+                maxLines = 1,
+                autoSize = shrinkToFit(19.sp),
                 fontSize = 19.sp,
+                // Fixed, so a figure that had to shrink still lines up with the ones beside it.
+                lineHeight = 23.sp,
                 fontWeight = FontWeight.Bold,
                 color = colors.ink,
             )

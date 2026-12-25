@@ -218,12 +218,10 @@ private fun DrawnPage(
             .padding(horizontal = Scale.space4, vertical = verticalPagePad),
     ) {
         // Quiet corner headers (Surah left, Juz' right)
-        Row(
+        EndsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = Scale.space2),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "Surah $surahLabel",
@@ -805,11 +803,7 @@ fun SurahBannerClay(
             )
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        EndsRow {
             // Left column: English revelation & verse count
             Column(
                 verticalArrangement = Arrangement.Center,

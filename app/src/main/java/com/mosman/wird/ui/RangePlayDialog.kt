@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
@@ -73,9 +75,11 @@ fun RangePlayDialog(
     Dialog(onDismissRequest = onDismiss) {
         Box(
             modifier = Modifier
+                .padding(vertical = 16.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(24.dp))
                 .clayCard(shape = RoundedCornerShape(24.dp), backgroundColor = colors.surface)
+                .verticalScroll(rememberScrollState())
                 .padding(20.dp),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -85,7 +89,7 @@ fun RangePlayDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Repeat & Loop",
                             style = TextStyle(
@@ -204,6 +208,8 @@ fun RangePlayDialog(
                         ) {
                             Text(
                                 text = label,
+                                maxLines = 1,
+                                autoSize = shrinkToFit(12.5.sp),
                                 style = TextStyle(
                                     fontSize = 12.5.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -252,6 +258,7 @@ fun RangePlayDialog(
                         ) {
                             Text(
                                 text = "${count}x per ayah",
+                                textAlign = TextAlign.Center,
                                 style = TextStyle(
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
@@ -296,6 +303,7 @@ fun RangePlayDialog(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = "Loop $ayahCount ${if (ayahCount == 1) "Ayah" else "Ayahs"}",
+                            textAlign = TextAlign.Center,
                             color = colors.surface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.5.sp,
@@ -327,6 +335,7 @@ private fun AyahStepper(
     ) {
         Text(
             text = label,
+            textAlign = TextAlign.Center,
             style = TextStyle(fontSize = 11.5.sp, color = colors.textSecondary, fontWeight = FontWeight.Medium),
         )
         Spacer(Modifier.height(6.dp))
@@ -354,6 +363,9 @@ private fun AyahStepper(
 
             Text(
                 text = value.toString(),
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                maxLines = 1,
+                autoSize = shrinkToFit(16.sp),
                 style = TextStyle(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,

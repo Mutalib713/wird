@@ -90,6 +90,7 @@ fun TrackReminderPromptDialog(
                         elevation = 6.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column(
@@ -137,11 +138,12 @@ fun TrackReminderPromptDialog(
                                 elevation = 3.dp,
                             )
                             .clickable(onClick = onCustomize)
-                            .padding(vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "Customize Notification",
+                            textAlign = TextAlign.Center,
                             color = Color.White,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -157,11 +159,12 @@ fun TrackReminderPromptDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isDark) Color(0xFF162A1F) else Color(0xFFE4EDE5))
                             .clickable(onClick = onKeepCurrent)
-                            .padding(vertical = 11.dp),
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "Keep Current Schedule",
+                            textAlign = TextAlign.Center,
                             color = colors.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
@@ -302,7 +305,7 @@ fun AdvancedReminderDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
@@ -439,11 +442,12 @@ fun AdvancedReminderDialog(
                                 }
                                 onSave(currentTrack, computedSchedule)
                             }
-                            .padding(vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "Save Reminder Schedule",
+                            textAlign = TextAlign.Center,
                             color = Color.White,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.Bold,

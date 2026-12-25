@@ -2,6 +2,7 @@ package com.mosman.wird.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.mosman.wird.ui.theme.clayCard
 import com.mosman.wird.ui.theme.clayPill
@@ -71,6 +74,7 @@ internal fun ClayConfirmDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column {
@@ -110,6 +114,7 @@ internal fun ClayConfirmDialog(
                         ) {
                             Text(
                                 text = cancelLabel,
+                                textAlign = TextAlign.Center,
                                 color = colors.textSecondary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -127,6 +132,7 @@ internal fun ClayConfirmDialog(
                         ) {
                             Text(
                                 text = confirmLabel,
+                                textAlign = TextAlign.Center,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -171,6 +177,7 @@ internal fun RecordingExitDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column {

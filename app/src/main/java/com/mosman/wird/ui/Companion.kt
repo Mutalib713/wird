@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -105,11 +106,7 @@ fun Companion(
             )
             .padding(18.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        EndsRow {
             Text(
                 text = "TODAY'S CHECK-IN",
                 color = if (isDark) Color(0xFF8ED676) else Color(0xFF245847),
@@ -435,11 +432,7 @@ private fun TafsirCard(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // 1. Verse Reference & Source Pill
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        EndsRow {
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -480,15 +473,13 @@ private fun TafsirCard(
         }
 
         // 3. Tafsir Header & Expand/Collapse Toggle
-        Row(
+        EndsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 2.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 CompanionBookVectorIcon(
@@ -679,11 +670,7 @@ private fun TafsirCard(
         }
 
         // 5. Footer & Timestamp
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        EndsRow {
             Text(
                 text = tafsir.attribution,
                 color = if (isDark) Color(0xFF758A7E) else Color(0xFF82948A),

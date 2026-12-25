@@ -3,10 +3,10 @@ package com.mosman.wird.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,12 +66,7 @@ internal fun ReminderTrackPicker(
             letterSpacing = 0.8.sp,
         )
         Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        ChipRow {
             allTracks.forEach { track ->
                 val isSelected = track.id == currentTrack.id
                 Box(
@@ -161,6 +155,7 @@ internal fun ReminderModePicker(
             ) {
                 Text(
                     text = label,
+                    textAlign = TextAlign.Center,
                     fontSize = 11.5.sp,
                     fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Normal,
                     color = if (isChosen) Color.White else colors.textSecondary,
@@ -202,12 +197,7 @@ internal fun AfterPrayersOptions(
     )
     Spacer(Modifier.height(8.dp))
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    ChipRow {
         Prayer.entries.forEach { prayer ->
             val isChecked = prayer in selectedPrayers
             Box(
@@ -262,9 +252,12 @@ internal fun AfterPrayersOptions(
     )
     Spacer(Modifier.height(8.dp))
 
-    Row(
+    // On more than one line when large text leaves no room for them all.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        maxItemsInEachRow = if (isBigText()) 2 else Int.MAX_VALUE,
     ) {
         listOf(10, 15, 30).forEach { mins ->
             val isSelected = !isCustomOffset && offsetMinutes == mins
@@ -331,14 +324,12 @@ internal fun AfterPrayersOptions(
     // Custom delay stepper when Custom is chosen
     if (isCustomOffset) {
         Spacer(Modifier.height(8.dp))
-        Row(
+        EndsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(if (isDark) Color(0xFF102017) else Color(0xFFE5EDE6))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "Custom delay:",
@@ -418,14 +409,12 @@ internal fun ClockTimeOptions(
     }
     val isPm = clockHour >= 12
 
-    Row(
+    EndsRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(if (isDark) Color(0xFF102017) else Color(0xFFE5EDE6))
             .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
         // Hour steppers
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -463,7 +452,8 @@ internal fun ClockTimeOptions(
             }
         }
 
-        Text(":", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
+        // Not at big text sizes: the minutes go under the hour there, and the colon was left on its own.
+        if (!isBigText()) Text(":", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = colors.textPrimary)
 
         // Minute steppers
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -539,9 +529,12 @@ internal fun ClockTimeOptions(
     )
     Spacer(Modifier.height(8.dp))
 
-    Row(
+    // On more than one line when large text leaves no room for them all.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        maxItemsInEachRow = if (isBigText()) 3 else Int.MAX_VALUE,
     ) {
         listOf(
             0 to "Once",
@@ -616,14 +609,12 @@ internal fun ClockTimeOptions(
     // Custom repeat stepper when Custom is chosen
     if (isCustomRepeat) {
         Spacer(Modifier.height(8.dp))
-        Row(
+        EndsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
                 .background(if (isDark) Color(0xFF102017) else Color(0xFFE5EDE6))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "Repeat every",
@@ -717,7 +708,7 @@ internal fun ReminderPreview(
                             .background(if (isDark) Color(0xFF86E39D) else Color(0xFF245847)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("W", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("W", maxLines = 1, autoSize = shrinkToFit(10.sp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(

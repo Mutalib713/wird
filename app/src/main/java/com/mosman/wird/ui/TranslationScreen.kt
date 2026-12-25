@@ -287,11 +287,7 @@ private fun Attribution(sources: List<TranslationSource>) {
             .padding(horizontal = Scale.space4, vertical = Scale.space3),
     ) {
         sources.forEach { s ->
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            EndsRow(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
                 Text(
                     text = s.label,
                     color = colors.onSurfaceRaised,

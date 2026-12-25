@@ -5,16 +5,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -25,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -70,14 +75,12 @@ internal fun BatteryHelpDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
+                    // The badge goes underneath when it would break a word of the title in two.
+                    EndsRow {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Background Survival",
@@ -159,6 +162,8 @@ internal fun BatteryHelpDialog(
                                 ) {
                                     Text(
                                         text = "${index + 1}",
+                                        maxLines = 1,
+                                        autoSize = shrinkToFit(11.sp),
                                         color = Color.White,
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
@@ -179,13 +184,15 @@ internal fun BatteryHelpDialog(
 
                     Spacer(Modifier.height(20.dp))
 
+                    // Both as tall as the taller one, when large text puts the words on two lines.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .clayPill(
                                     backgroundColor = if (isDark) Color(0xFF1E2E25) else Color(0xFFEDE8DD),
                                     elevation = 2.dp,
@@ -194,11 +201,12 @@ internal fun BatteryHelpDialog(
                                     onDismiss()
                                     context.startActivity(OemAdvice.createAppDetailsIntent(context))
                                 }
-                                .padding(vertical = 10.dp),
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = "APP INFO",
+                                textAlign = TextAlign.Center,
                                 color = if (isDark) Color(0xFFB0C4B8) else Color(0xFF556C60),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -208,6 +216,7 @@ internal fun BatteryHelpDialog(
                         Box(
                             modifier = Modifier
                                 .weight(1.3f)
+                                .fillMaxHeight()
                                 .clayPill(
                                     backgroundColor = Color(0xFF2D6B52),
                                     elevation = 3.dp,
@@ -221,6 +230,7 @@ internal fun BatteryHelpDialog(
                         ) {
                             Text(
                                 text = "OPEN SETTINGS",
+                                textAlign = TextAlign.Center,
                                 color = Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
@@ -266,6 +276,7 @@ internal fun ReminderCheckDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column {
@@ -354,13 +365,15 @@ internal fun ReminderCheckDialog(
 
                     Spacer(Modifier.height(20.dp))
 
+                    // Both as tall as the taller one, when large text puts the words on two lines.
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
+                                .fillMaxHeight()
                                 .clayPill(
                                     backgroundColor = if (isDark) Color(0xFF1E2E25) else Color(0xFFEDE8DD),
                                     elevation = 2.dp,
@@ -381,6 +394,7 @@ internal fun ReminderCheckDialog(
                             Box(
                                 modifier = Modifier
                                     .weight(1.3f)
+                                    .fillMaxHeight()
                                     .clayPill(
                                         backgroundColor = Color(0xFF2D6B52),
                                         elevation = 3.dp,
@@ -393,6 +407,7 @@ internal fun ReminderCheckDialog(
                             ) {
                                 Text(
                                     text = "FIX SETTINGS",
+                                    textAlign = TextAlign.Center,
                                     color = Color.White,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,

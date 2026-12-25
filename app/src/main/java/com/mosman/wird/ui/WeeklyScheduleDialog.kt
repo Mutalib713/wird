@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -105,6 +107,7 @@ internal fun WeeklyScheduleDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 Column {
@@ -299,11 +302,13 @@ private fun PresetPill(
                 elevation = if (selected) 2.dp else 1.dp,
             )
             .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = title,
+            maxLines = 1,
+            autoSize = shrinkToFit(11.sp),
             color = if (selected) Color.White else (if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73)),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,

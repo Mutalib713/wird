@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -115,6 +117,7 @@ internal fun DailyTargetDialog(
                         elevation = 16.dp,
                     )
                     .clickable(enabled = false) {}
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
             ) {
                 when (stage) {
@@ -168,7 +171,7 @@ internal fun DailyTargetDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Column {
+                                    Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = label,
                                             color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
@@ -214,7 +217,7 @@ internal fun DailyTargetDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "Custom",
                                         color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
@@ -240,7 +243,7 @@ internal fun DailyTargetDialog(
                             // Expanded Custom Input Area
                             if (isCustom) {
                                 Spacer(Modifier.height(10.dp))
-                                Row(
+                                EndsRow(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clayCard(
@@ -249,8 +252,6 @@ internal fun DailyTargetDialog(
                                             elevation = 1.dp,
                                         )
                                         .padding(12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Box(
@@ -439,6 +440,8 @@ internal fun DailyTargetDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "CURRENT",
+                                        maxLines = 1,
+                                        autoSize = shrinkToFit(10.5.sp),
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp,
@@ -468,6 +471,8 @@ internal fun DailyTargetDialog(
                                 ) {
                                     Text(
                                         text = "NEW PORTION",
+                                        maxLines = 1,
+                                        autoSize = shrinkToFit(10.5.sp),
                                         fontSize = 10.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
                                         letterSpacing = 0.8.sp,
@@ -588,7 +593,7 @@ internal fun DailyTargetDialog(
                                             onSelect(pendingUnits, pendingVerses)
                                             onDismiss()
                                         }
-                                        .padding(vertical = 12.dp),
+                                        .padding(horizontal = 12.dp, vertical = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Row(

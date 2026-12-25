@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -209,11 +210,7 @@ private fun NotYet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Header kicker row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            EndsRow {
                 Text(
                     text = if (ayahCount > 0) "TODAY'S WIRD · $ayahCount VERSES" else "TODAY'S WIRD",
                     style = TextStyle(
@@ -411,12 +408,12 @@ private fun NotYet(
             // Streak & reading info line - synchronized with home screen journey stats
             progress?.takeIf { it.totalDaysRead > 0 }?.let { p ->
                 val aloudRatio = if (p.totalDaysRead > 0) (p.recitedDays * 100) / p.totalDaysRead else 0
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 4.dp),
                     horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -514,7 +511,7 @@ private fun AlreadyDone(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -555,11 +552,12 @@ private fun AlreadyDone(
                 )
             }
 
-            // Action row
-            Row(
+            // Action row. On more than one line when large text would push Undo off the card.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (hasRecording) {
                     Box(
@@ -830,11 +828,7 @@ private fun AlreadyDone(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             // Header: "See what you recited" with audio playback button
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                            EndsRow {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),

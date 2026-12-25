@@ -805,7 +805,7 @@ question is not *which engine* but *whether the companion earns one at all* — 
   *Status, 24 December 2026:* the four tabs and the redrawn main screens are on `main`, and the tour points
   at the new Home. The six-step tour and the first-time screens were built the same day (PROFILE § 5bl), and
   the lake replaced the mosque pictures (§ 5bm).
-  Words that were cut off at Android's biggest text size are fixed on the four tabs (§ 5bn).
+  Words that were cut off at Android's biggest text size are fixed on the four tabs, the reading page and the pop-ups (§ 5bn).
   Still to do: his check on the Pixel, and his answer on where the app and the mocks differ
   (docs/QUESTIONS-FOR-MUTALIB.md).
 

@@ -149,11 +149,8 @@ internal fun PrivacyPledgeDialog(
                     .padding(22.dp),
             ) {
                 Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
+                    // The badge goes underneath when it would break a word of the title in two.
+                    EndsRow {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = PrivacyPledge.TITLE,
@@ -194,6 +191,8 @@ internal fun PrivacyPledgeDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
+                            // The weight leaves room for the button below on a short screen.
+                            .weight(1f, fill = false)
                             .heightIn(max = 420.dp)
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),

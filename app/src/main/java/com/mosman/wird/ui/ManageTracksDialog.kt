@@ -98,7 +98,7 @@ fun ManageTracksDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Recitation Tracks",
                                 color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),
@@ -170,11 +170,7 @@ fun ManageTracksDialog(
                                     .clickable { onEditTrack(track) }
                                     .padding(14.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                ) {
+                                EndsRow {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -186,6 +182,7 @@ fun ManageTracksDialog(
                                         )
                                         Text(
                                             text = track.name,
+                                            modifier = Modifier.weight(1f, fill = false),
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold,
                                             color = if (isDark) Color(0xFFF7F5ED) else Color(0xFF17382D),

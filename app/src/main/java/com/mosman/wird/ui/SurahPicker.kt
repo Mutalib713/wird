@@ -389,7 +389,7 @@ private fun StillInside(juz: Juz, onOpenPage: ((Int) -> Unit)?) {
             text = ongoing?.let { "↳ Still inside ${it.name}" } ?: "↳ Continues",
             color = if (isDark) Color(0xFF8FA597) else Color(0xFF6A7C73),
             style = TextStyle(fontSize = 12.5.sp),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
         )
         Text(
             text = juz.firstPage.toString(),

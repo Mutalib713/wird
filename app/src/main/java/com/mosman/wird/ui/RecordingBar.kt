@@ -84,13 +84,13 @@ fun RecordingBar(
             onClick = onStop,
             modifier = Modifier.defaultMinSize(minHeight = Scale.minTarget),
         ) {
-            Text("Done", color = colors.onSurfaceRaised, style = TextStyle(fontSize = Scale.body))
+            Text("Done", maxLines = 1, autoSize = shrinkToFit(Scale.body), color = colors.onSurfaceRaised, style = TextStyle(fontSize = Scale.body))
         }
         TextButton(
             onClick = onCancel,
             modifier = Modifier.defaultMinSize(minHeight = Scale.minTarget),
         ) {
-            Text("Discard", color = colors.onSurfaceRaised, style = TextStyle(fontSize = Scale.caption))
+            Text("Discard", maxLines = 1, autoSize = shrinkToFit(Scale.caption), color = colors.onSurfaceRaised, style = TextStyle(fontSize = Scale.caption))
         }
     }
 }

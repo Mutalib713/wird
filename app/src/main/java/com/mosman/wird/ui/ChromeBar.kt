@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,165 +101,146 @@ internal fun ChromeBar(
     onSearch: (() -> Unit)? = null,
 ) {
     val colors = LocalWirdColors.current
+    val bigText = isBigText()
     var menuOpen by remember { mutableStateOf(false) }
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.surfaceRaised)
             .safeDrawingPadding()
             .padding(horizontal = Scale.space3, vertical = Scale.space2),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Back button to return to Sūrahs or previous screen
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.size(40.dp),
-        ) {
-            Icon(
-                imageVector = WirdIcons.Back,
-                contentDescription = "Back",
-                tint = colors.onSurfaceRaised,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-        Spacer(Modifier.width(4.dp))
-
-        // Center: Surah title, page & juz, progress streak
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = if (surah.isNotEmpty()) "Surah $surah" else "Surah",
-                color = colors.onSurfaceRaised,
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-            )
-            Text(
-                text = if (isWirdSession) {
-                    if (offToday) {
-                        if (juz > 0) "Page $page, Juz' $juz" else "Page $page"
-                    } else {
-                        if (juz > 0) "Today's Wird · Page $page, Juz' $juz" else "Today's Wird · Page $page"
-                    }
-                } else {
-                    if (juz > 0) "Page $page, Juz' $juz" else "Page $page"
-                },
-                color = colors.onSurfaceRaised.copy(alpha = 0.75f),
-                style = TextStyle(fontSize = 12.sp),
-            )
-            progress?.takeIf { isWirdSession && it.totalDaysRead > 0 }?.let { p ->
-                Text(
-                    text = streakLine(p),
-                    color = colors.onSurfaceRaised,
-                    style = TextStyle(fontSize = Scale.caption),
-                )
-            }
-            audioLine(audio)?.let {
-                Text(
-                    text = it,
-                    color = colors.onSurfaceRaised,
-                    style = TextStyle(fontSize = Scale.caption),
-                )
-            }
-        }
-
-        // Right side: 1) Search icon, 2) Bookmark glyph, 3) Translation globe, 4) 3-lines menu
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            if (onSearch != null) {
+            // Back button to return to Sūrahs or previous screen
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = WirdIcons.Back,
+                    contentDescription = "Back",
+                    tint = colors.onSurfaceRaised,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+
+            // Center: Surah title, page & juz, progress streak
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (surah.isNotEmpty()) "Surah $surah" else "Surah",
+                    color = colors.onSurfaceRaised,
+                    style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                )
+                if (!bigText) PlaceDetails(page, juz, offToday, isWirdSession, progress, audio)
+            }
+
+            // Right side: 1) Search icon, 2) Bookmark glyph, 3) Translation globe, 4) 3-lines menu
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (onSearch != null) {
+                    IconButton(
+                        onClick = onSearch,
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        Icon(
+                            imageVector = WirdIcons.Search,
+                            contentDescription = "Search",
+                            tint = colors.onSurfaceRaised,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                // Bookmark Glyph (matches squircle vector style on home screen)
                 IconButton(
-                    onClick = onSearch,
+                    onClick = onToggleBookmark,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    Icon(
-                        imageVector = WirdIcons.Search,
-                        contentDescription = "Search",
-                        tint = colors.onSurfaceRaised,
+                    BookmarkGlyph(
+                        filled = bookmarked,
+                        tint = if (bookmarked) Color(0xFFC9A24B) else colors.onSurfaceRaised,
                         modifier = Modifier.size(20.dp),
                     )
                 }
-            }
 
-            // Bookmark Glyph (matches squircle vector style on home screen)
-            IconButton(
-                onClick = onToggleBookmark,
-                modifier = Modifier.size(40.dp),
-            ) {
-                BookmarkGlyph(
-                    filled = bookmarked,
-                    tint = if (bookmarked) Color(0xFFC9A24B) else colors.onSurfaceRaised,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-
-            // Translation Globe Icon: 1-tap opens full translation picker dialog
-            IconButton(
-                onClick = onOpenTranslationDialog,
-                modifier = Modifier.size(40.dp),
-            ) {
-                GlobeIcon(
-                    tint = if (translation) Color(0xFFC9A24B) else colors.onSurfaceRaised,
-                )
-            }
-
-            // 3-lines menu icon
-            Box {
+                // Translation Globe Icon: 1-tap opens full translation picker dialog
                 IconButton(
-                    onClick = { menuOpen = true },
+                    onClick = onOpenTranslationDialog,
                     modifier = Modifier.size(40.dp),
                 ) {
-                    HamburgerIcon(tint = colors.onSurfaceRaised)
+                    GlobeIcon(
+                        tint = if (translation) Color(0xFFC9A24B) else colors.onSurfaceRaised,
+                    )
                 }
 
-                DropdownMenu(
-                    expanded = menuOpen,
-                    onDismissRequest = { menuOpen = false },
-                    containerColor = colors.surfaceRaised,
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Night mode", color = colors.onSurfaceRaised) },
-                        trailingIcon = {
-                            Checkbox(
-                                checked = dark,
-                                onCheckedChange = { menuOpen = false; onNightMode() },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = colors.accent,
-                                    uncheckedColor = colors.textSecondary,
-                                    checkmarkColor = colors.surface,
-                                ),
-                            )
-                        },
-                        onClick = { menuOpen = false; onNightMode() },
-                    )
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                if (translation) "Mushaf" else "Translation",
-                                color = colors.onSurfaceRaised,
-                            )
-                        },
-                        onClick = { menuOpen = false; onToggleTranslation() },
-                    )
-                    if (onBrowseSurahs != null) {
+                // 3-lines menu icon
+                Box {
+                    IconButton(
+                        onClick = { menuOpen = true },
+                        modifier = Modifier.size(40.dp),
+                    ) {
+                        HamburgerIcon(tint = colors.onSurfaceRaised)
+                    }
+
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false },
+                        containerColor = colors.surfaceRaised,
+                    ) {
                         DropdownMenuItem(
-                            text = { Text("Browse Sūrahs & Juz'", color = colors.onSurfaceRaised) },
-                            onClick = { menuOpen = false; onBrowseSurahs() },
+                            text = { Text("Night mode", color = colors.onSurfaceRaised) },
+                            trailingIcon = {
+                                Checkbox(
+                                    checked = dark,
+                                    onCheckedChange = { menuOpen = false; onNightMode() },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = colors.accent,
+                                        uncheckedColor = colors.textSecondary,
+                                        checkmarkColor = colors.surface,
+                                    ),
+                                )
+                            },
+                            onClick = { menuOpen = false; onNightMode() },
+                        )
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (translation) "Mushaf" else "Translation",
+                                    color = colors.onSurfaceRaised,
+                                )
+                            },
+                            onClick = { menuOpen = false; onToggleTranslation() },
+                        )
+                        if (onBrowseSurahs != null) {
+                            DropdownMenuItem(
+                                text = { Text("Browse Sūrahs & Juz'", color = colors.onSurfaceRaised) },
+                                onClick = { menuOpen = false; onBrowseSurahs() },
+                            )
+                        }
+                        if (reciter.isNotEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("Reciter: $reciter", color = colors.onSurfaceRaised) },
+                                onClick = { menuOpen = false; onChangeReciter() },
+                            )
+                        }
+                        DropdownMenuItem(
+                            text = { Text("Settings", color = colors.onSurfaceRaised) },
+                            onClick = { menuOpen = false; onSettings() },
                         )
                     }
-                    if (reciter.isNotEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("Reciter: $reciter", color = colors.onSurfaceRaised) },
-                            onClick = { menuOpen = false; onChangeReciter() },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text("Settings", color = colors.onSurfaceRaised) },
-                        onClick = { menuOpen = false; onSettings() },
-                    )
                 }
             }
         }
+        // The whole width for these at big text sizes: beside the icons they broke into six short lines.
+        if (bigText) PlaceDetails(page, juz, offToday, isWirdSession, progress, audio, Modifier.padding(horizontal = Scale.space2))
     }
 }
 
@@ -311,23 +293,28 @@ internal fun ReturnToWirdTopBanner(
                 Spacer(Modifier.width(8.dp))
             }
 
-            Text(
-                text = "Return to Today's Wird",
-                color = colors.onSurfaceRaised,
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = "·",
-                color = colors.onSurfaceRaised.copy(alpha = 0.45f),
-                style = TextStyle(fontSize = 13.sp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = "Page $assignedPage",
-                color = colors.accent,
-                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-            )
+            // The page goes under the words when large text leaves no room beside them.
+            FlowRow(
+                modifier = Modifier.weight(1f, fill = false),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Return to Today's Wird",
+                    color = colors.onSurfaceRaised,
+                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                )
+                Text(
+                    text = "·",
+                    color = colors.onSurfaceRaised.copy(alpha = 0.45f),
+                    style = TextStyle(fontSize = 13.sp),
+                )
+                Text(
+                    text = "Page $assignedPage",
+                    color = colors.accent,
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                )
+            }
 
             if (!isBefore) {
                 // When swiped forward (to page after today's wird), in RTL Mushaf today's wird is to the right
@@ -384,39 +371,6 @@ private fun HamburgerIcon(
         drawLine(tint, Offset(startX, h * 0.50f), Offset(endX, h * 0.50f), strokeWidth = stroke, cap = StrokeCap.Round)
         drawLine(tint, Offset(startX, h * 0.72f), Offset(endX, h * 0.72f), strokeWidth = stroke, cap = StrokeCap.Round)
     }
-}
-
-/** Streak, total days, and aloud ratio synchronized with the home screen stats. */
-private fun streakLine(p: com.mosman.wird.domain.Progress): String {
-    val streak = if (p.currentStreak == 1) "1-day streak" else "${p.currentStreak} in a row"
-    val total = if (p.totalDaysRead == 1) "1 day read" else "${p.totalDaysRead} days read"
-    val aloudRatio = if (p.totalDaysRead > 0) (p.recitedDays * 100) / p.totalDaysRead else 0
-    return "$streak · $total · $aloudRatio% recited aloud"
-}
-
-/**
- * What the recitation is doing, or null when it is doing nothing.
- *
- * The download says how far along it is because on Ghanaian mobile data a page of audio
- * is a couple of megabytes and a silent wait reads as a hang. Playback names the ayah,
- * which is the one thing that makes a list of MP3s feel like a recitation.
- */
-private fun audioLine(audio: AudioState): String? = when (audio) {
-    is AudioState.Idle -> null
-    // The bar names the ayah and says which of how many, so a second line saying the same
-    // thing under the page would be the same fact twice in two shapes.
-    is AudioState.Paused -> null
-    is AudioState.Fetching -> null
-    is AudioState.Playing -> {
-        // "Ya-Sin 28", not "36:28". The reader knows the surah by name — that is the
-        // question setup asks them, and it is how the header names the portion.
-        val surah = audio.verseKey.substringBefore(':').toIntOrNull()
-            ?.let { com.mosman.wird.domain.SurahIndex.byNumber(it)?.name }
-        val ayah = audio.verseKey.substringAfter(':')
-        val where = if (surah != null) "$surah $ayah" else audio.verseKey
-        "Playing $where · ${audio.index + 1} of ${audio.total}"
-    }
-    is AudioState.Failed -> audio.reason
 }
 
 /** The bookmark ribbon: an outline, or [filled] when the page is bookmarked. */

@@ -120,7 +120,7 @@ fun TrackPositionPickerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                             if (currentStep == 2) {
                                 Box(
                                     modifier = Modifier
@@ -241,7 +241,7 @@ fun TrackPositionPickerDialog(
                             verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             // Selected Surah info banner
-                            Row(
+                            EndsRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clayCard(
@@ -250,8 +250,6 @@ fun TrackPositionPickerDialog(
                                         elevation = 2.dp,
                                     )
                                     .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column {
                                     Text(
@@ -394,11 +392,12 @@ fun TrackPositionPickerDialog(
                                     .clickable {
                                         onPositionSelected(selectedSurah, selectedAyah, targetPage)
                                     }
-                                    .padding(vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = "CONFIRM STARTING POINT",
+                                    textAlign = TextAlign.Center,
                                     color = Color.White,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,

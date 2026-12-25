@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -136,9 +137,12 @@ internal fun ReadingGoalField(
             color = if (isDark) Color(0xFF8FA597) else Color(0xFF4B5551),
         )
         Spacer(Modifier.height(6.dp))
-        Row(
+        // Under each other when large text would break "Memorize" in the middle.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            maxItemsInEachRow = if (isBigText()) 1 else TrackType.entries.size,
         ) {
             TrackType.entries.forEach { t ->
                 val isSelected = type == t
@@ -295,7 +299,7 @@ internal fun IntentionField(
         Spacer(Modifier.height(4.dp))
 
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            intentionSuggestions.chunked(2).forEach { rowChips ->
+            intentionSuggestions.chunked(if (isBigText()) 1 else 2).forEach { rowChips ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -331,7 +335,7 @@ internal fun IntentionField(
                                 fontSize = 10.5.sp,
                                 fontWeight = if (isChipSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isChipSelected) Color.White else (if (isDark) Color(0xFF8ED676) else Color(0xFF245847)),
-                                maxLines = 1,
+                                textAlign = TextAlign.Center,
                             )
                         }
                     }
@@ -463,11 +467,7 @@ internal fun StartingPointField(
     val surahObj = SurahIndex.byNumber(startSurahNumber)
     val surahDisplay = surahObj?.name ?: (SurahIndex.on(startPage).firstOrNull()?.name ?: "Unknown")
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        EndsRow {
             Text(
                 text = "STARTING POINT",
                 fontSize = 11.sp,
@@ -484,7 +484,7 @@ internal fun StartingPointField(
         Spacer(Modifier.height(6.dp))
 
         // Tappable card to open rich Sūrah & Ayah position picker
-        Row(
+        EndsRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clayCard(
@@ -494,8 +494,6 @@ internal fun StartingPointField(
                 )
                 .clickable { onShowPositionPickerChange(true) }
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column {
                 Text(
@@ -600,9 +598,12 @@ internal fun DailyTargetField(
             color = if (isDark) Color(0xFF8FA597) else Color(0xFF4B5551),
         )
         Spacer(Modifier.height(6.dp))
-        Row(
+        // Two on a line when large text leaves no room for them all on one.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            maxItemsInEachRow = if (isBigText()) 2 else Int.MAX_VALUE,
         ) {
             val targetOptions = remember(dailyUnits) {
                 buildList {
@@ -691,7 +692,7 @@ internal fun DailyTargetField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Custom target",
                         fontSize = 12.sp,

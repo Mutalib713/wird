@@ -3079,3 +3079,18 @@ around them had a fixed height, so the words grew and the box didn't. He asked f
   So someone who needs very big text gets big text everywhere except there.
 - **A single word that must stay whole shrinks to fit** (`shrinkToFit` in `BigText.kt`), but never below its normal size.
   The greeting on the lake is the exception: a long name may shrink from 34 to 20, as it already did.
+
+The same day, the reading page and every pop-up (he said "yes, check them"). These were worse than cut-off words:
+buttons were missing. On a small phone the weekly schedule had no Save, and on a finished day the card at the end
+of the page had no Undo.
+
+- **Every pop-up scrolls when it is taller than the screen**, so its buttons can always be reached.
+- **Two things at the ends of one line use `EndsRow`, not a plain Row.** A Row gives the first one all the room it
+  wants, and squeezes the second to a column of single letters or to nothing. `EndsRow` puts it underneath.
+- **In a pop-up's header the title gives way, not the ✕** (`Modifier.weight(1f)` on the title).
+- **Choices in a line go onto more lines** (`ChipRow`, or `FlowRow` with `maxItemsInEachRow`), so none is cut at the edge.
+- **No word of the Qur'an leaves the screen, whatever the text size.** At big text sizes the ends of the mushaf's
+  lines were cut off: Android enlarges small type more than large type, so a line shrunk in sp came out wider than
+  worked out. With the app's own ayah size above 24 it happened at the normal text size too. `mushafLineSize` works in
+  pixels and never lets a line get wider than the screen. So a full line can only grow a little; whether bigger ayahs
+  should run on to a second line instead is his to decide.

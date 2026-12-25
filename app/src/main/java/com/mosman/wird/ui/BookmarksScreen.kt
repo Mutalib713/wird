@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mosman.wird.domain.Bookmark
@@ -128,18 +131,21 @@ fun BookmarksScreen(
                     .clip(RoundedCornerShape(20.dp))
                     .background(if (selectedTab == 0) colors.action else colors.card)
                     .clickable { selectedTab = 0 }
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = "Recent Pages",
+                        textAlign = TextAlign.Center,
                         color = if (selectedTab == 0) colors.onAction else colors.ink2,
                         fontSize = 13.5.sp,
                         fontWeight = if (selectedTab == 0) FontWeight.SemiBold else FontWeight.Medium,
                     )
                     if (recentPages.isNotEmpty()) {
-                        Spacer(Modifier.width(6.dp))
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -164,18 +170,21 @@ fun BookmarksScreen(
                     .clip(RoundedCornerShape(20.dp))
                     .background(if (selectedTab == 1) colors.action else colors.card)
                     .clickable { selectedTab = 1 }
-                    .padding(vertical = 10.dp),
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
                         text = "Bookmarks",
+                        textAlign = TextAlign.Center,
                         color = if (selectedTab == 1) colors.onAction else colors.ink2,
                         fontSize = 13.5.sp,
                         fontWeight = if (selectedTab == 1) FontWeight.SemiBold else FontWeight.Medium,
                     )
                     if (bookmarks.isNotEmpty()) {
-                        Spacer(Modifier.width(6.dp))
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
@@ -279,14 +288,16 @@ private fun RecentPageCard(
                 // Page Number badge
                 Box(
                     modifier = Modifier
-                        .size(46.dp)
+                        .sizeIn(minWidth = 46.dp, minHeight = 46.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .background(colors.disc),
+                        .background(colors.disc)
+                        .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "$page",
+                            maxLines = 1,
                             color = colors.action,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
@@ -364,6 +375,7 @@ private fun AyahBookmarkCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -404,11 +416,7 @@ private fun AyahBookmarkCard(
 
             Spacer(Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            EndsRow {
                 Text(
                     text = "${surah?.meaning ?: ""} · Ayah $ayahNum",
                     color = colors.ink2,
@@ -427,11 +435,7 @@ private fun AyahBookmarkCard(
             Spacer(Modifier.height(10.dp))
 
             // Footer jump row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            EndsRow {
                 Text(
                     text = "Saved $dateLabel",
                     color = colors.ink2,

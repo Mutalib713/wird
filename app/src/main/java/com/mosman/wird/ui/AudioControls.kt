@@ -10,6 +10,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
@@ -152,7 +154,8 @@ internal fun BoxScope.AudioControls(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .safeDrawingPadding()
-            .padding(bottom = if (aboveToolbar) 140.dp else 80.dp, start = 16.dp, end = 16.dp)
+            // Over the player rather than above it at big text sizes, where the list needs the room.
+            .padding(bottom = if (isBigText()) 16.dp else if (aboveToolbar) 140.dp else 80.dp, start = 16.dp, end = 16.dp)
             .zIndex(10f),
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
@@ -267,7 +270,7 @@ private fun AudioDockIdle(
                         text = reciter,
                         color = colors.textPrimary,
                         style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
+                        maxLines = if (isBigText()) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -278,7 +281,7 @@ private fun AudioDockIdle(
                         },
                         color = colors.textSecondary,
                         style = TextStyle(fontSize = 11.5.sp, fontWeight = FontWeight.Medium),
-                        maxLines = 1,
+                        maxLines = if (isBigText()) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -379,7 +382,7 @@ private fun AudioDockDownloading(
                         )
                     }
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Downloading recitation…",
                             color = colors.textPrimary,
@@ -447,6 +450,7 @@ private fun ReciterPopDownMenu(
                 shadowColor = Color.Black.copy(alpha = 0.35f),
                 strokeWidth = 1.dp,
             )
+            .verticalScroll(rememberScrollState())
             .padding(12.dp),
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -528,7 +532,7 @@ private fun ReciterPopDownMenu(
             Spacer(Modifier.height(6.dp))
             HorizontalDivider(color = colors.hairline, thickness = 0.5.dp)
             Spacer(Modifier.height(4.dp))
-            Row(
+            EndsRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
@@ -537,8 +541,6 @@ private fun ReciterPopDownMenu(
                         onManageOfflineVoices()
                     }
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     text = "Download 114 Sūrahs offline",
