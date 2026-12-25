@@ -427,17 +427,14 @@ private fun Bismillah(codes: String, typeface: Typeface, inPortion: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         val available = with(density) { maxWidth.toPx() }
-        val fitted = remember(codes, available, baseLineSize) {
+        val finalFontSize = remember(codes, available, density, scaleMultiplier) {
             val natural = measurer.measure(
                 text = AnnotatedString(codes),
                 style = TextStyle(fontFamily = family, fontSize = baseLineSize),
                 softWrap = false,
             ).size.width.toFloat()
-            val target = available * 0.72f
-            if (natural > target && natural > 0f) baseLineSize * (target / natural)
-            else baseLineSize
+            density.mushafLineSize(baseLineSize, natural, target = available * 0.72f, widest = available, enlarge = scaleMultiplier)
         }
-        val finalFontSize = remember(fitted, scaleMultiplier) { fitted * scaleMultiplier }
         Text(
             text = codes,
             color = if (inPortion) colors.textPrimary else colors.textOutsidePortion,
@@ -510,18 +507,16 @@ private fun MushafLine(
             }.toFloat()
         }
 
-        val baseFitted = remember(natural, available, density, glyphs.size, baseLineSize) {
-            val minGap = with(density) { 3.dp.toPx() }
-            val count = glyphs.size
-            val target = if (count > 1) {
-                minOf(available * 0.92f, available - (count - 1) * minGap)
-            } else {
-                available * 0.85f
-            }
-            if (natural > target && natural > 0f) baseLineSize * (target / natural)
-            else baseLineSize
+        val maxGapPx = with(density) { 18.dp.toPx() }
+        val count = glyphs.size
+        val spreadGap = if (count > 1) (available - natural) / (count - 1) else 0f
+        val isWideSpacing = count > 1 && spreadGap > maxGapPx
+
+        val finalFontSize = remember(natural, available, density, count, scaleMultiplier) {
+            val gaps = with(density) { (if (isWideSpacing) 10.dp else 3.dp).toPx() } * (count - 1)
+            val target = if (count > 1) minOf(available * 0.92f, available - gaps) else available * 0.85f
+            density.mushafLineSize(baseLineSize, natural, target, widest = available - gaps, enlarge = scaleMultiplier)
         }
-        val finalFontSize = remember(baseFitted, scaleMultiplier) { baseFitted * scaleMultiplier }
 
         // **One band behind the run, not a patch per word.**
         var band by remember(glyphs, reciting, selected, review, selectedVerses) {
@@ -533,11 +528,6 @@ private fun MushafLine(
             glyphs.any { it.verseKey in review } -> colors.highlightReview
             else -> Color.Transparent
         }
-
-        val maxGapPx = with(density) { 18.dp.toPx() }
-        val count = glyphs.size
-        val spreadGap = if (count > 1) (available - natural) / (count - 1) else 0f
-        val isWideSpacing = count > 1 && spreadGap > maxGapPx
 
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Row(
