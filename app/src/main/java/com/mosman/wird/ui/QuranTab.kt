@@ -206,24 +206,9 @@ fun QuranTab(
                                 fontSize = 13.sp,
                                 color = colors.ink2,
                             )
+                            if (isBigText()) ContinueButton({ onOpenPage(lastReadPage) }, Modifier.padding(top = 10.dp))
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .heightIn(min = 42.dp)
-                                .clip(RoundedCornerShape(21.dp))
-                                .background(colors.action)
-                                .clickable { onOpenPage(lastReadPage) }
-                                .padding(horizontal = 18.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = "Continue",
-                                color = colors.onAction,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
+                        if (!isBigText()) ContinueButton({ onOpenPage(lastReadPage) }, Modifier.padding(start = 8.dp))
                     }
                 }
 
@@ -343,6 +328,28 @@ fun QuranTab(
                 showPageDialog = false
                 onOpenPage(page)
             },
+        )
+    }
+}
+
+/** Goes on reading from the last page. */
+@Composable
+private fun ContinueButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalWirdColors.current
+    Box(
+        modifier = modifier
+            .heightIn(min = 42.dp)
+            .clip(RoundedCornerShape(21.dp))
+            .background(colors.action)
+            .clickable { onClick() }
+            .padding(horizontal = 18.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = "Continue",
+            color = colors.onAction,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

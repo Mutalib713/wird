@@ -30,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -458,7 +457,7 @@ internal fun QuickAccess(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        maxItemsInEachRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 4,
+        maxItemsInEachRow = if (isBigText()) 2 else 4,
     ) {
         QuickTile("Qur'an", WirdIcons.Quran, onOpenQuran, Modifier.weight(1f))
         QuickTile("Sūrahs", WirdIcons.Sheet, onOpenSurahs, Modifier.weight(1f))

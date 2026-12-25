@@ -3072,9 +3072,10 @@ around them had a fixed height, so the words grew and the box didn't. He asked f
 
 - **A box with words in it gets a smallest height, never a fixed one.** In code: `heightIn(min = 48.dp)`, not
   `height(48.dp)`. At the normal text size nothing changes.
-- **When things no longer fit side by side, they move down.** The streak goes under "Today's Wird", and Home's
-  four shortcuts become two rows of two (above 1.3 times the normal text size).
+- **When things no longer fit side by side, they move down.** The streak goes under "Today's Wird". Above
+  1.3 times the normal text size, Home's four shortcuts become two rows of two, and Continue on the Qur'an tab goes
+  under the sūrah's name.
 - **The four tab names stop growing at 1.3 times.** They share one line, and past that "Companion" breaks in two.
   So someone who needs very big text gets big text everywhere except there.
-- **A single word that must stay whole shrinks to fit** (`ShrinkToFit.kt`), but never below its normal size.
+- **A single word that must stay whole shrinks to fit** (`shrinkToFit` in `BigText.kt`), but never below its normal size.
   The greeting on the lake is the exception: a long name may shrink from 34 to 20, as it already did.
