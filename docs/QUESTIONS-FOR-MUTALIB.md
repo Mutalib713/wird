@@ -28,14 +28,16 @@ server runs on Vercel.
 
 - **The look: his mocks or the app?** On 24 December he said the app doesn't match his mocks. Compared with
   `design-source/new-look/proto-shots/` (7 and 8 October), the layouts match but these don't:
-  - Home: another header picture, a streak with a flame instead of "5 days read", one chip instead of two.
+  - Home: a streak with a flame instead of "5 days read", one chip instead of two. (The header picture is
+    settled: he chose the lake the same day, PROFILE § 5bm.)
   - The tab bar floats over the page; in the mock it is fixed to the bottom.
   - Companion suggests questions it can't answer yet; the mock lists what works offline.
   - Settings has more on it than the mock, and its boxes (daily amount, track editor, verse picker, reminders)
     still have the look from before October.
   The floating bar and the flame came in later, on 7 and 9 October. Which wins, and is there a newer mock?
-- **Home's two header pictures have no known source.** They replaced the Ghana National Mosque photos on 7
-  October (`e4ce8f3`), but the About page and CREDITS.md still name the old photographers for them.
+- **Two pictures in the prototype have no known source:** `header_day.webp` and `header_sunset.webp` in
+  `design-source/new-look/prototype/img/`. The app stopped using them on 24 December, but the repo is public.
+  Where did they come from, or should they be deleted?
 
 ## Only a real phone can answer
 

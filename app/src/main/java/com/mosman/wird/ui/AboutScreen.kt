@@ -153,42 +153,6 @@ fun AboutScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
-
-        // Card 3: Photos
-        Card(
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.card),
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.rule),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(18.dp)) {
-                Text(
-                    text = "Photos",
-                    style = TextStyle(
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.ink,
-                    ),
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "The Ghana National Mosque, Accra.",
-                    fontSize = 14.sp,
-                    lineHeight = 20.sp,
-                    color = colors.ink2,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Day photo: Amuzujoe. Sunset photo: Warmglow. Both under CC BY-SA 4.0, cropped and resized for the app.",
-                    fontSize = 12.5.sp,
-                    lineHeight = 18.sp,
-                    color = colors.ink2.copy(alpha = 0.85f),
-                )
-            }
-        }
-
         Spacer(Modifier.height(24.dp))
 
         // Brand footer

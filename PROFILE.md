@@ -3045,3 +3045,22 @@ branch; then the tour, the first-time screens and Gemini.
   track, whose card looks just as finished, so Undo took back the wrong track's day.
 - **Opening a track on the Wird tab doesn't switch automatic choice off,** the same rule as a tapped reminder.
   Choosing one in the Switch track sheet still does.
+
+## 5bm. The lake instead of the mosque — 24 December 2026
+
+He said the mosque on Home and on the opening screen didn't feel right, and asked for something premium and
+eye-catching, with or without a picture. His picks, from several rounds of sketches: **Sunrise** for
+light mode, then "A, Full moon" for dark mode, because dark should look like light and not the other way round.
+
+- **One place, two times of day.** The same lake, hills and palms: sunrise in light mode, a full moon in dark
+  mode. The picture follows the theme only. It used to change to the night photo after 6 pm in light mode too.
+- **Home, the opening screen and the name screen share it.** The opening screen now follows the phone's light or
+  dark mode; it was always dark. On the name screen the name appears in the sky as they type, where Home shows it.
+- **It is painted by code,** `design-source/lake/paint_lake.py`, from the pinned palette. So there is no
+  photographer to credit, and the Photos card is gone from About. To change the picture, change the script and
+  run it. Never edit the WebP files by hand.
+- **Words on the lake use the full ink colour,** never the grey: the sky behind them is a picture, so it isn't
+  equally light or dark everywhere.
+- **While the keyboard is open on the name screen, only the question and the main button stay.** Otherwise the
+  greeting slid up behind the clock, and on a small phone the name box was out of sight.
+- Nothing below the picture on Home changed.
